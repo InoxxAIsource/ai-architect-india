@@ -82,7 +82,7 @@ function extractPlotInfo(prompt: string): {
     three: 3, triple: 3, four: 4, five: 5,
   };
   const floorsGPlus    = prompt.match(/[Gg]\s*\+\s*(\d)/);
-  const floorsDigitNum = prompt.match(/(\d+)\s*(?:floor|storey|story|level|BHK)s?/i);
+  const floorsDigitNum = prompt.match(/(\d+)\s*(?:floor|storey|story|level)s?/i);
   const floorsWordMatch = prompt.match(/\b(one|single|two|double|duplex|three|triple|four|five)\b[\s-]*(?:floor|storey|story|level)?s?\b/i);
   const floors = floorsGPlus
     ? Number(floorsGPlus[1]) + 1

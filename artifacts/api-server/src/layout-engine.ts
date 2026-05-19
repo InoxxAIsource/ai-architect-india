@@ -289,6 +289,15 @@ export function runLayout(params: {
   // Private fills the remainder (can be bigger than ideal on large plots)
   let privH = r2(bdUsable - foreH - pubH - svcH - hallH);
 
+  // Minimum corridor width: 1.0 m (BIS NBC requirement)
+  // If scaled hallH is below this, recover from privH (which is usually generous).
+  const MIN_HALL_H = 1.0;
+  if (hallH < MIN_HALL_H) {
+    const gain = r2(MIN_HALL_H - hallH);
+    hallH = MIN_HALL_H;
+    privH = r2(privH - gain);
+  }
+
   // Absolute floor: private zone must be at least 2.0m (squeeze others a bit)
   if (privH < 2.0) {
     const deficit = 2.0 - privH;
@@ -305,9 +314,9 @@ export function runLayout(params: {
   const westW  = r2(bw - seColW - WT);      // west side: living + service rooms
   const eastX  = r2(bx + westW + WT);       // left edge of SE column
 
-  // Staircase (only for multi-floor)
+  // Staircase (only for multi-floor) — centered within west column
   const stairW = r2(clamp(westW * STAIR_WF, 1.35, 2.5));
-  const stairX = r2(bx + westW * 0.42);    // ~42% into west side
+  const stairX = r2(bx + (westW - stairW) / 2);  // true centre of west strip
 
   // ── Y coordinates ─────────────────────────────────────────────────────────
   const foreY  = by;
@@ -513,8 +522,8 @@ export function runLayout(params: {
 
       // Additional bedrooms: [Bed N + Bath N] pairs
       for (let i = 2; i <= numBeds; i++) {
-        const bedW  = r2(clamp(bw * BED_WF, 2.5, 4.0));
-        const bathW = r2(clamp(bedW * 0.40, 1.1, 1.8));
+        const bedW  = r2(clamp(bw * BED_WF, 2.2, 4.2));
+        const bathW = r2(clamp(bedW * 0.40, 0.9, 1.8));
         const unitW = r2(bedW + WT + bathW);
         const rem   = r2(bx + bw - px);
         if (rem < unitW + 0.8) break;
@@ -543,8 +552,8 @@ export function runLayout(params: {
       } else {
         // Extra bedrooms on GF
         for (let i = 1; i <= bedsInGF; i++) {
-          const bedW  = r2(clamp(bw * BED_WF, 2.5, 4.0));
-          const bathW = r2(clamp(bedW * 0.40, 1.1, 1.8));
+          const bedW  = r2(clamp(bw * BED_WF, 2.2, 4.2));
+          const bathW = r2(clamp(bedW * 0.40, 0.9, 1.8));
           const unitW = r2(bedW + WT + bathW);
           const rem   = r2(bx + bw - px);
           if (rem < unitW + 0.8) break;
@@ -660,8 +669,8 @@ export function runLayout(params: {
       let px = bx;
 
       for (let i = 0; i < bedsUF; i++) {
-        const bedW  = r2(clamp(bw * BED_WF, 2.5, 4.2));
-        const bathW = r2(clamp(bedW * 0.40, 1.1, 1.8));
+        const bedW  = r2(clamp(bw * BED_WF, 2.2, 4.2));
+        const bathW = r2(clamp(bedW * 0.40, 0.9, 1.8));
         const unitW = r2(bedW + WT + bathW);
         const rem   = r2(bx + bw - px);
         if (rem < unitW + 0.8) break;

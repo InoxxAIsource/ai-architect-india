@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Layout } from "@/components/layout";
-import { useGenerateArchitecture, useListGenerations, getListGenerationsQueryKey } from "@workspace/api-client-react";
+import { useGenerateArchitecture, getListGenerationsQueryKey } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
 import { Loader2, Zap, ChevronRight, RotateCcw, Box, Map, GitBranch, MousePointer, Move } from "lucide-react";
@@ -77,16 +77,21 @@ interface ComplianceReport {
   city: string; zoning: string; recommendations: string[];
 }
 
+type ChatMessage =
+  | { role: "user"; text: string }
+  | { role: "assistant"; status: "done"; genRef: ActiveGen; rooms: number; floors: number; score?: number; city?: string; buildingType?: string }
+  | { role: "assistant"; status: "error"; error: string };
+
 // ─── Zone palette — pure architectural white (Maket style) ───────────────────
 
 const ZONE_STYLE: Record<RoomZone, { fill: string; fillOpacity: number; label: string }> = {
-  porch:    { fill: "#ffffff", fillOpacity: 1.0, label: "ENTRY"   },
-  parking:  { fill: "#f0f0f0", fillOpacity: 1.0, label: "PARKING" },
+  porch:    { fill: "#fffde7", fillOpacity: 1.0, label: "ENTRY"   },
+  parking:  { fill: "#eceff1", fillOpacity: 1.0, label: "PARKING" },
   public:   { fill: "#ffffff", fillOpacity: 1.0, label: "PUBLIC"  },
-  service:  { fill: "#fafafa", fillOpacity: 1.0, label: "SERVICE" },
-  private:  { fill: "#ffffff", fillOpacity: 1.0, label: "PRIVATE" },
-  stair:    { fill: "#ececec", fillOpacity: 1.0, label: "STAIR"   },
-  corridor: { fill: "#f5f5f5", fillOpacity: 1.0, label: "CIRC."   },
+  service:  { fill: "#f3f3f3", fillOpacity: 1.0, label: "SERVICE" },
+  private:  { fill: "#fafeff", fillOpacity: 1.0, label: "PRIVATE" },
+  stair:    { fill: "#eeeeee", fillOpacity: 1.0, label: "STAIR"   },
+  corridor: { fill: "#e3f0fb", fillOpacity: 1.0, label: "CIRC."   },
 };
 
 // ─── AI compute log ───────────────────────────────────────────────────────────
@@ -238,17 +243,37 @@ function CarSymbol({ x, y, w, h }: { x: number; y: number; w: number; h: number 
 }
 
 function StairBlock({ x, y, w, h, isUpper = false }: { x: number; y: number; w: number; h: number; isUpper?: boolean }) {
-  const steps = Math.max(4, Math.floor(h / 7));
+  const steps = Math.max(5, Math.floor(h / 6));
+  const arrowY = isUpper ? y + h * 0.72 : y + h * 0.28;
+  const arrowDir = isUpper ? 1 : -1; // 1 = pointing down, -1 = pointing up
+  const ah = Math.max(4, h * 0.12);
+  const aw = Math.max(3, w * 0.20);
   return (
     <g>
-      <rect x={x} y={y} width={w} height={h} fill="#e8e8e8" stroke="#424242" strokeWidth={0.9} />
-      {Array.from({ length: steps }, (_, i) => (
-        <line key={i} x1={x} y1={y + (i / steps) * h} x2={x + w} y2={y + (i / steps) * h}
-          stroke="#424242" strokeWidth={0.5} />
-      ))}
-      <text x={x + w / 2} y={y + h / 2 + 3} textAnchor="middle"
-        fill="#212121" fontSize="7" fontFamily="Arial, sans-serif" fontWeight="bold">
-        {isUpper ? "↓ DN" : "↑ UP"}
+      {/* Background */}
+      <rect x={x} y={y} width={w} height={h} fill="#e9e9e9" />
+      {/* Step lines — tapered from one end */}
+      {Array.from({ length: steps + 1 }, (_, i) => {
+        const t  = i / steps;
+        const ly = y + t * h;
+        const indent = isUpper ? (1 - t) * w * 0.12 : t * w * 0.12;
+        return (
+          <line key={i} x1={x + indent} y1={ly} x2={x + w - indent} y2={ly}
+            stroke="#424242" strokeWidth={i === 0 || i === steps ? 1.2 : 0.5} opacity={0.85} />
+        );
+      })}
+      {/* Border */}
+      <rect x={x} y={y} width={w} height={h} fill="none" stroke="#424242" strokeWidth={1.0} />
+      {/* Direction arrow */}
+      <polygon
+        points={`${x + w / 2},${arrowY + arrowDir * ah} ${x + w / 2 - aw / 2},${arrowY} ${x + w / 2 + aw / 2},${arrowY}`}
+        fill="#424242" opacity={0.75} />
+      <line x1={x + w / 2} y1={arrowY} x2={x + w / 2} y2={isUpper ? y + h * 0.3 : y + h * 0.7}
+        stroke="#424242" strokeWidth={0.8} opacity={0.6} />
+      {/* Label */}
+      <text x={x + w / 2} y={isUpper ? y + h * 0.20 : y + h * 0.88}
+        textAnchor="middle" fill="#212121" fontSize="6.5" fontFamily="Arial, sans-serif" fontWeight="bold">
+        {isUpper ? "DN" : "UP"}
       </text>
     </g>
   );
@@ -384,29 +409,44 @@ function FloorPlan({ floor, spatialJson, ox, oy, planW, planH, showDoors, editRo
         );
       })}
 
-      {/* ── Corridor — hatched fill with dashed centre path ── */}
-      <defs>
-        <pattern id={`hatch-${floor}`} patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(45)">
-          <line x1="0" y1="0" x2="0" y2="7" stroke="#c8c8c8" strokeWidth="1.2" />
-        </pattern>
-      </defs>
+      {/* ── Corridor — solid circulation blue with directional path ── */}
       {floorRooms.filter((r) => r.zone === "corridor").map((r, i) => {
-        const gi = rooms.indexOf(r);
+        const gi  = rooms.indexOf(r);
+        const cxL = px(r.x + r.width * 0.06);
+        const cxR = px(r.x + r.width * 0.94);
+        const cy  = py(r.y + r.height / 2);
+        const cw  = sw(r.width);
+        const ch  = sh(r.height);
+        const aw  = Math.max(4, cw * 0.025);   // arrowhead width
+        const ah  = Math.max(2, ch * 0.25);    // arrowhead height
+        const mid = px(r.x) + cw / 2;
         return (
           <g key={`cor-${i}`}
             style={{ cursor: onRoomPointerDown ? "move" : "default" }}
             onPointerDown={onRoomPointerDown ? (e) => { e.stopPropagation(); onRoomPointerDown(e, gi); } : undefined}>
-            <rect x={px(r.x)} y={py(r.y)} width={sw(r.width)} height={sh(r.height)}
-              fill={`url(#hatch-${floor})`} fillOpacity={0.85} />
-            <rect x={px(r.x)} y={py(r.y)} width={sw(r.width)} height={sh(r.height)}
-              fill="#e0e0e0" fillOpacity={0.30} />
-            <line x1={px(r.x + r.width * 0.06)} y1={py(r.y + r.height / 2)}
-              x2={px(r.x + r.width * 0.94)}   y2={py(r.y + r.height / 2)}
-              stroke="#666" strokeWidth={0.9} strokeDasharray="5 3" />
-            {sw(r.width) > 52 && (
-              <text x={px(r.x) + sw(r.width) / 2} y={py(r.y) + sh(r.height) / 2 + 3.5}
-                textAnchor="middle" fill="#444" fontSize="5.5" fontFamily="Arial, sans-serif" fontWeight="600" letterSpacing="1">
-                CIRCULATION
+            {/* Blue circulation fill */}
+            <rect x={px(r.x)} y={py(r.y)} width={cw} height={ch}
+              fill="#dceefb" />
+            {/* Dashed centre-line */}
+            <line x1={cxL} y1={cy} x2={cxR} y2={cy}
+              stroke="#2979c5" strokeWidth={1.0} strokeDasharray="7 4" opacity={0.7} />
+            {/* Directional arrowheads (left→right pair) */}
+            {cw > 70 && (
+              <>
+                <polygon points={`${mid - aw * 0.5},${cy - ah * 0.5} ${mid + aw * 0.5},${cy} ${mid - aw * 0.5},${cy + ah * 0.5}`}
+                  fill="#2979c5" opacity={0.6} />
+                <polygon points={`${mid + cw * 0.18},${cy - ah * 0.5} ${mid + cw * 0.18 + aw},${cy} ${mid + cw * 0.18},${cy + ah * 0.5}`}
+                  fill="#2979c5" opacity={0.6} />
+                <polygon points={`${mid - cw * 0.18 - aw},${cy} ${mid - cw * 0.18},${cy - ah * 0.5} ${mid - cw * 0.18},${cy + ah * 0.5}`}
+                  fill="#2979c5" opacity={0.6} />
+              </>
+            )}
+            {/* Label */}
+            {cw > 52 && (
+              <text x={px(r.x) + cw / 2} y={py(r.y) + ch / 2 - 4}
+                textAnchor="middle" fill="#1565c0" fontSize="5" fontFamily="Arial, sans-serif"
+                fontWeight="700" letterSpacing="1.2" opacity={0.8}>
+                {floor > 1 ? "LANDING / CORRIDOR" : "CIRCULATION SPINE"}
               </text>
             )}
           </g>
@@ -1227,6 +1267,13 @@ const VASTU_CHECKS = [
   { label: "Circulation Hallway",           roomType: "corridor"       },
 ];
 
+const EXAMPLE_PROMPTS = [
+  "30×40 north-facing 2BHK Lucknow",
+  "45×55 3BHK G+1 duplex Noida",
+  "60×80 4BHK villa south-facing Mumbai",
+  "25×35 1BHK east-facing Delhi",
+];
+
 type ActiveGen = {
   id?: number | null;
   spatialJson?: Record<string, unknown> | null;
@@ -1242,34 +1289,50 @@ export default function Workspace() {
   const [viewMode, setViewMode]         = useState<"plan" | "3d">("plan");
   const [tool, setTool]                 = useState<ToolMode>("pan");
   const [selectedRoom, setSelectedRoom] = useState<LayoutRoom | null>(null);
-  const queryClient   = useQueryClient();
+  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
+  const chatEndRef    = useRef<HTMLDivElement>(null);
+  const promptRef     = useRef<HTMLTextAreaElement>(null);
+  const queryClient      = useQueryClient();
   const generateMutation = useGenerateArchitecture();
-  const { data: history } = useListGenerations({ query: { queryKey: getListGenerationsQueryKey() } });
-  const isRunning = generateMutation.isPending;
+  const isRunning        = generateMutation.isPending;
   const isRefinementMode = !!activeGen?.id;
+
+  useEffect(() => {
+    chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [chatMessages, isRunning]);
 
   const handleGenerate = () => {
     if (!prompt.trim()) return;
+    const userText = prompt.trim();
     setGenError(null);
+    setPrompt("");
+    setChatMessages((prev) => [...prev, { role: "user", text: userText }]);
     generateMutation.mutate(
-      { data: { prompt, ...(isRefinementMode ? { previousGenerationId: activeGen!.id! } : {}) } },
+      { data: { prompt: userText, ...(isRefinementMode ? { previousGenerationId: activeGen!.id! } : {}) } },
       {
         onSuccess: (data) => {
-          setPrompt("");
-          setActiveGen(data as ActiveGen);
+          const gen    = data as ActiveGen;
+          const sj     = gen?.spatialJson as SpatialJson | null;
+          const cr     = gen?.complianceReport as ComplianceReport | null;
+          setActiveGen(gen);
+          setChatMessages((prev) => [...prev, {
+            role: "assistant", status: "done",
+            genRef: gen,
+            rooms:        (sj?.rooms ?? []).filter((r) => r.zone !== "stair").length,
+            floors:       sj?.floors ?? 1,
+            score:        cr?.overall_score,
+            city:         gen?.city ?? undefined,
+            buildingType: sj?.building_type,
+          }]);
           queryClient.invalidateQueries({ queryKey: getListGenerationsQueryKey() });
         },
         onError: (err) => {
-          setGenError(err instanceof Error ? err.message : "Generation failed — try again");
+          const error = err instanceof Error ? err.message : "Generation failed — try again";
+          setGenError(error);
+          setChatMessages((prev) => [...prev, { role: "assistant", status: "error", error }]);
         },
       },
     );
-  };
-
-  const handleSelectHistory = (gen: ActiveGen) => {
-    setActiveGen(gen);
-    setGenError(null);
-    setSelectedRoom(null);
   };
 
   const spatial    = activeGen?.spatialJson    as SpatialJson       | null | undefined;
@@ -1280,125 +1343,145 @@ export default function Workspace() {
     <Layout>
       <div style={{ flex: 1, display: "flex", height: "100%", overflow: "hidden", background: "#f0ede8" }}>
 
-        {/* ── LEFT: AI Copilot ─────────────────────────────────────────────── */}
-        <div style={{ width: 256, flexShrink: 0, background: "#ffffff", borderRight: "1px solid #e8e5e2", display: "flex", flexDirection: "column", overflow: "hidden" }}>
+        {/* ── LEFT: Chat Console ───────────────────────────────────────────── */}
+        <div style={{ width: 284, flexShrink: 0, background: "#141414", display: "flex", flexDirection: "column", overflow: "hidden" }}>
 
           {/* Header */}
-          <div style={{ padding: "13px 16px 10px", borderBottom: "1px solid #f0ede8" }}>
-            <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: "#9ca3af" }}>
-              AI Copilot
+          <div style={{ padding: "13px 16px 11px", borderBottom: "1px solid #222" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
+              <div style={{ width: 7, height: 7, background: "#d97706", borderRadius: "50%", flexShrink: 0 }} />
+              <span style={{ fontSize: 11, fontWeight: 700, color: "#f5f5f5", letterSpacing: "0.04em" }}>AI ARCHITECT</span>
             </div>
-            {spatial && (
-              <div style={{ fontSize: 10, color: "#d4d4d4", marginTop: 2 }}>
-                {(spatial.rooms ?? []).filter(r => r.zone !== "stair").length} rooms ·{" "}
-                {spatial.floors > 1 ? `G+${spatial.floors - 1}` : "Ground floor"}
-              </div>
-            )}
+            <div style={{ fontSize: 10, color: "#4b5563", marginTop: 2 }}>
+              Computational floor plan generator
+            </div>
           </div>
 
-          {/* Generating indicator */}
-          {isRunning && (
-            <div style={{ padding: "10px 16px", background: "#fffbeb", borderBottom: "1px solid #fef3c7" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 6 }}>
-                <Loader2 size={10} className="animate-spin" style={{ color: "#d97706" }} />
-                <span style={{ fontSize: 10, fontWeight: 600, color: "#d97706", textTransform: "uppercase", letterSpacing: "0.08em" }}>
-                  Computing…
-                </span>
-              </div>
-              <AiComputeLog running={isRunning} />
-            </div>
-          )}
+          {/* Messages scroll area */}
+          <div style={{ flex: 1, overflowY: "auto", padding: "12px 10px 4px" }}>
 
-          {/* Refinement context */}
-          {isRefinementMode && !isRunning && (
-            <div style={{ padding: "7px 16px", background: "#fffbeb", borderBottom: "1px solid #fef3c7", display: "flex", alignItems: "center", gap: 6 }}>
-              <GitBranch size={10} style={{ color: "#d97706", flexShrink: 0 }} />
-              <span style={{ fontSize: 10, color: "#92400e", flex: 1 }}>Refining layout</span>
-              <button
-                onClick={() => { setActiveGen(null); setGenError(null); setSelectedRoom(null); }}
-                style={{ fontSize: 10, color: "#d97706", background: "none", border: "none", cursor: "pointer", fontWeight: 600 }}>
-                New
-              </button>
-            </div>
-          )}
-
-          {/* Error */}
-          {genError && (
-            <div style={{ padding: "8px 16px", background: "#fef2f2", borderBottom: "1px solid #fee2e2" }}>
-              <div style={{ fontSize: 10, color: "#dc2626", lineHeight: 1.5 }}>{genError}</div>
-            </div>
-          )}
-
-          {/* Generation history — conversational */}
-          <div style={{ flex: 1, overflowY: "auto", padding: "6px 4px" }}>
-            {(!history || history.length === 0) && !isRunning && (
-              <div style={{ padding: "40px 16px", textAlign: "center" }}>
-                <div style={{ fontSize: 11, color: "#e5e5e5", lineHeight: 2.2 }}>
-                  Describe a plot<br />to generate a layout
+            {/* Welcome state */}
+            {chatMessages.length === 0 && !isRunning && (
+              <div style={{ paddingBottom: 8 }}>
+                <div style={{ fontSize: 11, color: "#4b5563", lineHeight: 1.85, marginBottom: 16 }}>
+                  Describe any residential plot in natural language. I'll generate a complete floor plan — rooms, walls, doors, windows, and Vastu compliance.
+                </div>
+                <div style={{ fontSize: 9, fontWeight: 700, color: "#374151", textTransform: "uppercase", letterSpacing: "0.10em", marginBottom: 7 }}>
+                  Try an example
+                </div>
+                <div style={{ display: "flex", flexDirection: "column", gap: 5 }}>
+                  {EXAMPLE_PROMPTS.map((p) => (
+                    <button key={p} onClick={() => { setPrompt(p); promptRef.current?.focus(); }}
+                      style={{ textAlign: "left", background: "#1c1c1c", border: "1px solid #2a2a2a", borderRadius: 7, padding: "7px 10px", fontSize: 10, color: "#9ca3af", cursor: "pointer", lineHeight: 1.45, transition: "border-color 0.12s" }}>
+                      {p}
+                    </button>
+                  ))}
                 </div>
               </div>
             )}
-            {history?.map((gen) => (
-              <HistoryItem
-                key={gen.id}
-                gen={gen as Parameters<typeof HistoryItem>[0]["gen"]}
-                isActive={activeGen?.id === gen.id}
-                onClick={() => handleSelectHistory(gen as ActiveGen)}
-              />
-            ))}
+
+            {/* Chat thread */}
+            {chatMessages.map((msg, i) => {
+              if (msg.role === "user") {
+                return (
+                  <div key={i} style={{ display: "flex", justifyContent: "flex-end", marginBottom: 10 }}>
+                    <div style={{ maxWidth: "84%", background: "#292210", border: "1px solid #3d2e0e", borderRadius: "12px 12px 3px 12px", padding: "8px 11px" }}>
+                      <div style={{ fontSize: 11, color: "#fde68a", lineHeight: 1.55 }}>{msg.text}</div>
+                    </div>
+                  </div>
+                );
+              }
+              if (msg.role === "assistant" && msg.status === "done") {
+                const isActive = activeGen?.id === msg.genRef?.id;
+                const scoreColor = !msg.score ? "#6b7280" : msg.score >= 90 ? "#16a34a" : msg.score >= 75 ? "#d97706" : "#dc2626";
+                return (
+                  <div key={i} style={{ marginBottom: 10 }}>
+                    <div
+                      onClick={() => { setActiveGen(msg.genRef); setSelectedRoom(null); }}
+                      style={{ background: isActive ? "#0f1f12" : "#1a1a1a", border: `1px solid ${isActive ? "#16a34a44" : "#252525"}`, borderRadius: "3px 12px 12px 12px", padding: "10px 12px", cursor: "pointer", transition: "all 0.15s" }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: 5, marginBottom: 7 }}>
+                        <div style={{ width: 5, height: 5, background: "#16a34a", borderRadius: "50%", flexShrink: 0 }} />
+                        <span style={{ fontSize: 10, fontWeight: 700, color: "#16a34a", textTransform: "uppercase", letterSpacing: "0.06em" }}>Floor plan ready</span>
+                        {isActive && <span style={{ marginLeft: "auto", fontSize: 9, color: "#16a34a", background: "#0f2e14", borderRadius: 3, padding: "1px 5px" }}>Active</span>}
+                      </div>
+                      <div style={{ fontSize: 12, color: "#e5e5e5", fontWeight: 600, marginBottom: 5 }}>
+                        {msg.floors > 1 ? `G+${msg.floors - 1}` : "Ground floor"} · {msg.rooms} rooms
+                      </div>
+                      <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+                        {msg.score != null && (
+                          <span style={{ fontSize: 10, color: scoreColor, fontFamily: "monospace", fontWeight: 600 }}>{msg.score}%</span>
+                        )}
+                        {msg.buildingType && (
+                          <span style={{ fontSize: 10, color: "#4b5563", textTransform: "capitalize" }}>{msg.buildingType}</span>
+                        )}
+                        {msg.city && (
+                          <span style={{ fontSize: 10, color: "#374151", textTransform: "capitalize" }}>· {msg.city}</span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                );
+              }
+              if (msg.role === "assistant" && msg.status === "error") {
+                return (
+                  <div key={i} style={{ marginBottom: 10 }}>
+                    <div style={{ background: "#1a0f0f", border: "1px solid #3a1515", borderRadius: "3px 12px 12px 12px", padding: "10px 12px" }}>
+                      <div style={{ fontSize: 10, color: "#f87171", fontWeight: 600, marginBottom: 3 }}>Generation failed</div>
+                      <div style={{ fontSize: 10, color: "#6b7280", lineHeight: 1.45 }}>{msg.error}</div>
+                    </div>
+                  </div>
+                );
+              }
+              return null;
+            })}
+
+            {/* Typing indicator while generating */}
+            {isRunning && (
+              <div style={{ marginBottom: 10 }}>
+                <div style={{ background: "#1a1a1a", border: "1px solid #252525", borderRadius: "3px 12px 12px 12px", padding: "10px 12px" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 7 }}>
+                    <Loader2 size={10} className="animate-spin" style={{ color: "#d97706", flexShrink: 0 }} />
+                    <span style={{ fontSize: 10, fontWeight: 600, color: "#d97706" }}>Generating floor plan…</span>
+                  </div>
+                  <AiComputeLog running={isRunning} />
+                </div>
+              </div>
+            )}
+
+            <div ref={chatEndRef} />
           </div>
 
-          {/* Quick links — shown when a layout is active */}
-          {activeGen && !isRunning && (
-            <div style={{ padding: "8px 16px", borderTop: "1px solid #f0ede8", display: "flex", gap: 8, alignItems: "center" }}>
-              <button
-                onClick={() => { setPrompt(""); setTimeout(() => { const ta = document.querySelector("textarea"); ta?.focus(); }, 50); }}
-                style={{ fontSize: 10, color: "#d97706", background: "none", border: "none", cursor: "pointer", padding: 0, textAlign: "left", flex: 1, fontWeight: 500 }}>
-                Make changes to my plan
-              </button>
-              <span style={{ color: "#e5e5e5", fontSize: 10 }}>·</span>
-              <button
-                onClick={() => { setActiveGen(null); setGenError(null); setSelectedRoom(null); setPrompt(""); }}
-                style={{ fontSize: 10, color: "#9ca3af", background: "none", border: "none", cursor: "pointer", padding: 0, textAlign: "right", whiteSpace: "nowrap" }}>
-                New floor plan
-              </button>
-            </div>
-          )}
-
-          {/* Prompt input — at bottom, chat-style */}
-          <div style={{ padding: "10px 12px", borderTop: "1px solid #f0ede8", background: "#fafaf8" }}>
-            <div style={{ fontSize: 9, color: "#d4d4d4", marginBottom: 6, textTransform: "uppercase", letterSpacing: "0.1em" }}>
-              {isRefinementMode ? "Refine layout" : "New analysis"}
-            </div>
-            <div style={{ display: "flex", gap: 6, alignItems: "flex-end" }}>
+          {/* Input area */}
+          <div style={{ padding: "8px 10px 12px", borderTop: "1px solid #1e1e1e" }}>
+            {/* Refine hint */}
+            {isRefinementMode && (
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 6 }}>
+                <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
+                  <GitBranch size={9} style={{ color: "#d97706", flexShrink: 0 }} />
+                  <span style={{ fontSize: 9, color: "#6b7280" }}>Refining existing plan</span>
+                </div>
+                <button
+                  onClick={() => { setActiveGen(null); setChatMessages([]); setGenError(null); setSelectedRoom(null); }}
+                  style={{ fontSize: 9, color: "#d97706", background: "none", border: "none", cursor: "pointer", padding: 0 }}>
+                  New session
+                </button>
+              </div>
+            )}
+            <div style={{ display: "flex", gap: 6, alignItems: "flex-end", background: "#1e1e1e", borderRadius: 10, padding: "7px 10px", border: "1px solid #2a2a2a" }}>
               <textarea
+                ref={promptRef}
                 value={prompt}
                 onChange={(e) => setPrompt(e.target.value)}
                 onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleGenerate(); } }}
-                placeholder={isRefinementMode
-                  ? '"Add balcony", "4BHK", "east-facing"…'
-                  : '"30×40 north 2BHK Lucknow"…'}
+                placeholder={isRefinementMode ? "Add balcony, change to 4BHK…" : "45×55 3BHK north duplex Lucknow…"}
                 rows={2}
-                style={{
-                  flex: 1, resize: "none", border: "1px solid #e8e5e2", borderRadius: 5,
-                  padding: "7px 10px", fontSize: 11, color: "#374151", lineHeight: 1.5,
-                  background: "#ffffff", outline: "none", fontFamily: "inherit",
-                }}
+                style={{ flex: 1, resize: "none", border: "none", background: "none", color: "#e5e5e5", fontSize: 11, lineHeight: 1.5, outline: "none", fontFamily: "inherit" }}
               />
               <button
                 onClick={handleGenerate}
                 disabled={isRunning || !prompt.trim()}
-                style={{
-                  padding: "8px 11px", borderRadius: 5, border: "none",
-                  background: isRunning || !prompt.trim() ? "#f5f5f2" : "#1f1f1f",
-                  color: isRunning || !prompt.trim() ? "#d4d4d4" : "#ffffff",
-                  cursor: isRunning || !prompt.trim() ? "not-allowed" : "pointer",
-                  display: "flex", alignItems: "center", justifyContent: "center",
-                  flexShrink: 0, alignSelf: "stretch",
-                }}>
-                {isRunning
-                  ? <Loader2 size={12} className="animate-spin" />
-                  : isRefinementMode ? <GitBranch size={12} /> : <Zap size={12} />}
+                style={{ padding: "7px 11px", borderRadius: 8, border: "none", background: !isRunning && prompt.trim() ? "#d97706" : "#242424", color: !isRunning && prompt.trim() ? "#ffffff" : "#4b5563", cursor: isRunning || !prompt.trim() ? "not-allowed" : "pointer", flexShrink: 0, display: "flex", alignItems: "center", transition: "all 0.15s" }}>
+                {isRunning ? <Loader2 size={12} className="animate-spin" /> : <Zap size={12} />}
               </button>
             </div>
           </div>
