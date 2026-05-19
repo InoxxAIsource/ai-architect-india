@@ -159,6 +159,8 @@ export interface GenerationInput {
   /** @minLength 1 */
   prompt: string;
   city?: string;
+  /** ID of a previous generation to refine. When supplied, Gemini receives the existing layout as context and modifies it incrementally rather than generating from scratch. */
+  previousGenerationId?: number;
 }
 
 export interface CityRegulations {

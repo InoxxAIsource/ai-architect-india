@@ -143,7 +143,8 @@ export const DeleteProjectParams = zod.object({
 
 export const GenerateArchitectureBody = zod.object({
   "prompt": zod.string().min(1),
-  "city": zod.string().optional()
+  "city": zod.string().optional(),
+  "previousGenerationId": zod.number().optional().describe('ID of a previous generation to refine. When supplied, Gemini receives the existing layout as context and modifies it incrementally rather than generating from scratch.')
 })
 
 

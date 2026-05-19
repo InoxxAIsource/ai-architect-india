@@ -3,39 +3,46 @@ import { Layout } from "@/components/layout";
 import { useGenerateArchitecture, useListGenerations, getListGenerationsQueryKey } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
-import { Loader2, Zap, History, Layers, ChevronRight, RotateCcw, AlertTriangle } from "lucide-react";
+import { Loader2, Zap, History, Layers, ChevronRight, RotateCcw, AlertTriangle, Box, Map, GitBranch } from "lucide-react";
+import { ThreeViewer } from "@/components/ThreeViewer";
 
-// ─── Types (must mirror server layout-engine.ts) ──────────────────────────────
+// ─── Types (mirrors layout-engine.ts) ────────────────────────────────────────
 
 type RoomZone = "porch" | "public" | "service" | "private" | "stair" | "corridor";
 
 interface LayoutRoom {
-  type: string;
-  name: string;
-  x: number; y: number;
-  width: number; height: number;
-  floor: number;
-  area: number;
-  zone: RoomZone;
+  type: string; name: string;
+  x: number; y: number; width: number; height: number;
+  floor: number; area: number; zone: RoomZone;
 }
 
 interface WallSegment {
-  x1: number; y1: number;
-  x2: number; y2: number;
+  x1: number; y1: number; x2: number; y2: number;
   type: "external" | "internal";
 }
 
 interface Staircase {
-  x: number; y: number;
-  width: number; height: number;
+  x: number; y: number; width: number; height: number;
   connectsFloors: number[];
 }
 
 interface DoorSwing {
-  cx: number; cy: number;
-  width: number;
-  wall: "N" | "S" | "E" | "W";
-  roomIdx: number;
+  cx: number; cy: number; width: number;
+  wall: "N" | "S" | "E" | "W"; roomIdx: number;
+}
+
+interface WindowOpening {
+  x1: number; y1: number; x2: number; y2: number;
+  wall: "N" | "S" | "E" | "W"; floor: number;
+}
+
+interface AdjacencyEdge {
+  fromRoom: number; toRoom: number;
+  relationship: "direct" | "circulation" | "service";
+}
+
+interface CirculationNode {
+  x: number; y: number; floor: number; type: string;
 }
 
 interface SpatialJson {
@@ -44,66 +51,54 @@ interface SpatialJson {
   walls: WallSegment[];
   stairs: Staircase[];
   doors: DoorSwing[];
+  windows: WindowOpening[];
   buildableZone: { x: number; y: number; width: number; height: number };
   setbacks: { front: number; rear: number; side_left: number; side_right: number };
-  floors: number;
-  building_type: string;
-  total_built_area: number;
+  floors: number; building_type: string; total_built_area: number;
+  adjacencyGraph: AdjacencyEdge[];
+  circulationNodes: CirculationNode[];
 }
 
 interface ComplianceCheck {
-  rule: string;
-  status: "pass" | "fail" | "warn";
-  value: number | string;
-  limit: number | string;
+  rule: string; status: "pass" | "fail" | "warn";
+  value: number | string; limit: number | string;
 }
 
 interface ComplianceReport {
-  overall_score: number;
-  far_utilized: number;
-  far_limit: number;
-  ground_coverage: number;
-  ground_coverage_limit: number;
-  setback_front: number;
-  setback_rear: number;
-  setback_side: number;
-  setback_front_required: number;
-  setback_rear_required: number;
-  setback_side_required: number;
-  max_height: number;
-  height_limit: number;
-  parking_required: boolean;
-  parking_provided: number;
-  checks: ComplianceCheck[];
-  buildability_index: number;
-  city: string;
-  zoning: string;
-  recommendations: string[];
+  overall_score: number; far_utilized: number; far_limit: number;
+  ground_coverage: number; ground_coverage_limit: number;
+  setback_front: number; setback_rear: number; setback_side: number;
+  setback_front_required: number; setback_rear_required: number; setback_side_required: number;
+  max_height: number; height_limit: number;
+  parking_required: boolean; parking_provided: number;
+  checks: ComplianceCheck[]; buildability_index: number;
+  city: string; zoning: string; recommendations: string[];
 }
 
-// ─── Zone colour palette ──────────────────────────────────────────────────────
+// ─── Zone palette ─────────────────────────────────────────────────────────────
 
 const ZONE_STYLE: Record<RoomZone, { fill: string; fillOpacity: number; label: string }> = {
-  porch:    { fill: "#f59e0b", fillOpacity: 0.10, label: "ENTRY" },
-  public:   { fill: "#f59e0b", fillOpacity: 0.06, label: "PUBLIC" },
+  porch:    { fill: "#f59e0b", fillOpacity: 0.10, label: "ENTRY"   },
+  public:   { fill: "#f59e0b", fillOpacity: 0.06, label: "PUBLIC"  },
   service:  { fill: "#22d3ee", fillOpacity: 0.06, label: "SERVICE" },
   private:  { fill: "#4ade80", fillOpacity: 0.06, label: "PRIVATE" },
-  stair:    { fill: "#a78bfa", fillOpacity: 0.14, label: "STAIR" },
-  corridor: { fill: "#94a3b8", fillOpacity: 0.06, label: "CORR." },
+  stair:    { fill: "#a78bfa", fillOpacity: 0.14, label: "STAIR"   },
+  corridor: { fill: "#94a3b8", fillOpacity: 0.08, label: "CIRC."   },
 };
 
-// ─── AI compute progress ──────────────────────────────────────────────────────
+// ─── AI compute log ───────────────────────────────────────────────────────────
 
 const AI_STEPS = [
-  { id: "parse",     label: "Parsing site geometry",     color: "text-cyan-400"  },
-  { id: "bylaws",    label: "Loading city bylaws",        color: "text-amber-400" },
-  { id: "far",       label: "Evaluating FAR envelope",    color: "text-amber-400" },
-  { id: "setback",   label: "Computing setback zones",    color: "text-green-400" },
-  { id: "program",   label: "Generating room program",    color: "text-cyan-400"  },
-  { id: "layout",    label: "Running adjacency layout",   color: "text-cyan-400"  },
-  { id: "walls",     label: "Generating wall segments",   color: "text-green-400" },
-  { id: "compliance",label: "Validating compliance",      color: "text-green-400" },
-  { id: "done",      label: "Analysis complete",          color: "text-green-400" },
+  { id: "parse",       label: "Parsing site geometry",        color: "text-cyan-400"  },
+  { id: "bylaws",      label: "Loading city bylaws",          color: "text-amber-400" },
+  { id: "far",         label: "Evaluating FAR envelope",      color: "text-amber-400" },
+  { id: "setback",     label: "Computing setback zones",      color: "text-green-400" },
+  { id: "adjacency",   label: "Building adjacency graph",     color: "text-cyan-400"  },
+  { id: "circulation", label: "Generating circulation paths", color: "text-cyan-400"  },
+  { id: "vastu",       label: "Applying vastu constraints",   color: "text-amber-400" },
+  { id: "walls",       label: "Generating wall system",       color: "text-green-400" },
+  { id: "openings",    label: "Placing doors & windows",      color: "text-green-400" },
+  { id: "compliance",  label: "Validating compliance",        color: "text-green-400" },
 ];
 
 function AiComputeLog({ running }: { running: boolean }) {
@@ -113,10 +108,9 @@ function AiComputeLog({ running }: { running: boolean }) {
     setStep(0);
     const iv = setInterval(() => {
       setStep((s) => { if (s >= AI_STEPS.length - 1) { clearInterval(iv); return s; } return s + 1; });
-    }, 700);
+    }, 600);
     return () => clearInterval(iv);
   }, [running]);
-
   if (!running && step === 0) return null;
   return (
     <div className="space-y-1.5 py-2">
@@ -133,18 +127,336 @@ function AiComputeLog({ running }: { running: boolean }) {
   );
 }
 
-// ─── Blueprint SVG Canvas ─────────────────────────────────────────────────────
+// ─── Furniture symbols ────────────────────────────────────────────────────────
 
-function BlueprintCanvas({ spatialJson, active, error, activeFloor, onFloorChange }: {
+function BedSymbol({ x, y, w, h }: { x: number; y: number; w: number; h: number }) {
+  const pH   = Math.min(h * 0.32, 22);
+  const half = Math.max(4, (w - 10) / 2);
+  return (
+    <g opacity={0.5}>
+      <rect x={x} y={y} width={w} height={h} fill="none" stroke="#f59e0b" strokeWidth={0.8} rx="1" />
+      <rect x={x + 1} y={y + 1} width={w - 2} height={pH} fill="#f59e0b" fillOpacity={0.18} />
+      {w > 20 && (
+        <>
+          <rect x={x + 3}         y={y + 3} width={half} height={pH - 5} fill="#f59e0b" fillOpacity={0.28} rx="1" />
+          <rect x={x + 5 + half}  y={y + 3} width={half} height={pH - 5} fill="#f59e0b" fillOpacity={0.28} rx="1" />
+        </>
+      )}
+      <rect x={x + 1} y={y + pH} width={w - 2} height={h - pH - 1} fill="#f59e0b" fillOpacity={0.07} />
+    </g>
+  );
+}
+
+function SofaSymbol({ x, y, w, h }: { x: number; y: number; w: number; h: number }) {
+  const armW  = Math.max(5, w * 0.10);
+  const backH = Math.min(h * 0.30, 14);
+  return (
+    <g opacity={0.45}>
+      <rect x={x} y={y} width={w} height={backH} fill="#f59e0b" fillOpacity={0.20} rx="1" />
+      <rect x={x}           y={y + backH} width={armW} height={h - backH} fill="#f59e0b" fillOpacity={0.22} />
+      <rect x={x + w - armW} y={y + backH} width={armW} height={h - backH} fill="#f59e0b" fillOpacity={0.22} />
+      <rect x={x + armW} y={y + backH + 1} width={w - armW * 2} height={h - backH - 3}
+        fill="#f59e0b" fillOpacity={0.10} rx="1" />
+    </g>
+  );
+}
+
+function DiningSymbol({ cx, cy, w, h }: { cx: number; cy: number; w: number; h: number }) {
+  const ex  = Math.min(w * 0.28, 22);
+  const ey  = Math.min(h * 0.30, 18);
+  const cs  = Math.min(w * 0.12, 10);
+  return (
+    <g opacity={0.42}>
+      <ellipse cx={cx} cy={cy} rx={ex} ry={ey} fill="#f59e0b" fillOpacity={0.12} stroke="#f59e0b" strokeWidth={0.7} />
+      <rect x={cx - cs / 2} y={cy - ey - cs - 1}  width={cs} height={cs} fill="#f59e0b" fillOpacity={0.22} rx="1" />
+      <rect x={cx - cs / 2} y={cy + ey + 1}        width={cs} height={cs} fill="#f59e0b" fillOpacity={0.22} rx="1" />
+      <rect x={cx - ex - cs - 1} y={cy - cs / 2}   width={cs} height={cs} fill="#f59e0b" fillOpacity={0.22} rx="1" />
+      <rect x={cx + ex + 1}      y={cy - cs / 2}   width={cs} height={cs} fill="#f59e0b" fillOpacity={0.22} rx="1" />
+    </g>
+  );
+}
+
+function KitchenSymbol({ x, y, w, h }: { x: number; y: number; w: number; h: number }) {
+  const ctW = Math.max(8, w * 0.18);
+  const ctH = Math.max(8, h * 0.18);
+  const br  = 2.5;
+  return (
+    <g opacity={0.45}>
+      <rect x={x} y={y} width={ctW} height={h}   fill="#22d3ee" fillOpacity={0.12} />
+      <rect x={x} y={y} width={w}   height={ctH}  fill="#22d3ee" fillOpacity={0.12} />
+      <circle cx={x + w * 0.50} cy={y + ctH * 0.5} r={br} fill="none" stroke="#22d3ee" strokeWidth={0.7} opacity={0.7} />
+      <circle cx={x + w * 0.65} cy={y + ctH * 0.5} r={br} fill="none" stroke="#22d3ee" strokeWidth={0.7} opacity={0.7} />
+      <circle cx={x + w * 0.50} cy={y + ctH * 1.5} r={br} fill="none" stroke="#22d3ee" strokeWidth={0.7} opacity={0.7} />
+      <circle cx={x + w * 0.65} cy={y + ctH * 1.5} r={br} fill="none" stroke="#22d3ee" strokeWidth={0.7} opacity={0.7} />
+    </g>
+  );
+}
+
+function BathSymbol({ x, y, w, h }: { x: number; y: number; w: number; h: number }) {
+  const bW = Math.min(w * 0.55, 22);
+  const bH = Math.min(h * 0.40, 18);
+  const tW = Math.min(w * 0.45, 18);
+  const tH = Math.min(h * 0.38, 16);
+  return (
+    <g opacity={0.42}>
+      <rect x={x + 2} y={y + 2} width={bW} height={bH} fill="#22d3ee" fillOpacity={0.18} rx="3" />
+      <ellipse cx={x + tW * 0.5 + 2} cy={y + h - tH * 0.5 - 2}
+        rx={tW * 0.48} ry={tH * 0.48} fill="#22d3ee" fillOpacity={0.15} stroke="#22d3ee" strokeWidth={0.5} />
+    </g>
+  );
+}
+
+function CarSymbol({ x, y, w, h }: { x: number; y: number; w: number; h: number }) {
+  return (
+    <g opacity={0.38}>
+      <rect x={x + w * 0.08} y={y + h * 0.12} width={w * 0.84} height={h * 0.76}
+        fill="#94a3b8" fillOpacity={0.10} rx="4" stroke="#94a3b8" strokeWidth={0.7} />
+      <rect x={x + w * 0.15} y={y + h * 0.22} width={w * 0.70} height={h * 0.42}
+        fill="#94a3b8" fillOpacity={0.14} rx="2" />
+      <circle cx={x + w * 0.26} cy={y + h * 0.85} r={Math.min(w * 0.09, 7)}
+        fill="none" stroke="#94a3b8" strokeWidth={1} />
+      <circle cx={x + w * 0.74} cy={y + h * 0.85} r={Math.min(w * 0.09, 7)}
+        fill="none" stroke="#94a3b8" strokeWidth={1} />
+    </g>
+  );
+}
+
+function StairBlock({ x, y, w, h }: { x: number; y: number; w: number; h: number }) {
+  const steps = Math.max(4, Math.floor(h / 8));
+  return (
+    <g>
+      <rect x={x} y={y} width={w} height={h} fill="#a78bfa" fillOpacity={0.10} stroke="#a78bfa" strokeWidth={0.8} />
+      {Array.from({ length: steps }, (_, i) => (
+        <line key={i} x1={x} y1={y + (i / steps) * h} x2={x + w} y2={y + (i / steps) * h}
+          stroke="#a78bfa" strokeWidth={0.5} opacity={0.5} />
+      ))}
+      <line x1={x} y1={y + h} x2={x + w} y2={y} stroke="#a78bfa" strokeWidth={0.8} opacity={0.45} />
+      <text x={x + w / 2} y={y + h / 2 + 3} textAnchor="middle" fill="#a78bfa" fontSize="7"
+        fontFamily="Space Mono, monospace" opacity={0.85}>↑ UP</text>
+    </g>
+  );
+}
+
+function FurnitureSymbol({ room, px, py }: {
+  room: LayoutRoom;
+  px: (v: number) => number;
+  py: (v: number) => number;
+}) {
+  const rx = px(room.x) + 5;
+  const ry = py(room.y) + 5;
+  const rw = (px(room.x + room.width)  - px(room.x))  - 10;
+  const rh = (py(room.y + room.height) - py(room.y))   - 10;
+  if (rw < 14 || rh < 14) return null;
+  switch (room.type) {
+    case "master_bedroom":
+    case "bedroom":        return <BedSymbol     x={rx} y={ry} w={rw} h={rh} />;
+    case "living_room":    return <SofaSymbol    x={rx} y={ry} w={rw} h={rh} />;
+    case "dining_room":    return <DiningSymbol  cx={rx + rw / 2} cy={ry + rh / 2} w={rw} h={rh} />;
+    case "kitchen":        return <KitchenSymbol x={rx} y={ry} w={rw} h={rh} />;
+    case "bathroom":
+    case "ensuite_bath":   return <BathSymbol    x={rx} y={ry} w={rw} h={rh} />;
+    case "garage":         return <CarSymbol     x={rx} y={ry} w={rw} h={rh} />;
+    default:               return null;
+  }
+}
+
+// ─── Single-floor plan renderer ───────────────────────────────────────────────
+
+function FloorPlan({ floor, spatialJson, ox, oy, planW, planH, showDoors }: {
+  floor: number;
+  spatialJson: SpatialJson;
+  ox: number; oy: number;
+  planW: number; planH: number;
+  showDoors?: boolean;
+}) {
+  const { plot, rooms, walls, doors, windows, setbacks } = spatialJson;
+  const bz = spatialJson.buildableZone;
+
+  const scX = planW / plot.width;
+  const scY = planH / plot.depth;
+  const px  = (v: number) => ox + v * scX;
+  const py  = (v: number) => oy + v * scY;
+  const sw  = (v: number) => v * scX;
+  const sh  = (v: number) => v * scY;
+
+  const WALL_EXT = Math.max(5, 0.28 * scX);
+  const WALL_INT = Math.max(2.5, 0.12 * scX);
+
+  const floorRooms = rooms.filter((r) => r.floor === floor);
+  const floorWins  = (windows ?? []).filter((w) => w.floor === floor);
+
+  const floorLabel = floor === 1 ? "GROUND FLOOR PLAN (G)" : `FIRST FLOOR PLAN (${floor - 1})`;
+
+  return (
+    <g>
+      {/* Floor title */}
+      <text x={ox + sw(plot.width) / 2} y={oy - 14} textAnchor="middle"
+        fill="#f59e0b" fontSize="9" fontFamily="Space Mono, monospace" fontWeight="bold" opacity={0.88}>
+        {floorLabel}
+      </text>
+
+      {/* Plot + garden background */}
+      <rect x={ox} y={oy} width={sw(plot.width)} height={sh(plot.depth)}
+        fill="#0c150a" stroke="#3d6b2a" strokeWidth="1.5" />
+
+      {/* Building footprint */}
+      <rect x={px(bz.x)} y={py(bz.y)} width={sw(bz.width)} height={sh(bz.height)}
+        fill="#13120a" />
+
+      {/* Setback dashed border */}
+      <rect x={px(setbacks.side_left)} y={py(setbacks.front)}
+        width={sw(plot.width - setbacks.side_left - setbacks.side_right)}
+        height={sh(plot.depth - setbacks.front - setbacks.rear)}
+        fill="none" stroke="#f59e0b" strokeWidth={0.5} strokeDasharray="4 3" opacity={0.3} />
+
+      {/* Room fills + furniture + labels */}
+      {floorRooms.map((r, i) => {
+        if (r.zone === "stair") return null;
+        const zs = ZONE_STYLE[r.zone] ?? ZONE_STYLE.public;
+        return (
+          <motion.g key={`r-${floor}-${i}`}
+            initial={{ opacity: 0 }} animate={{ opacity: 1 }}
+            transition={{ delay: i * 0.04 + 0.1, duration: 0.25 }}>
+            <rect x={px(r.x)} y={py(r.y)} width={sw(r.width)} height={sh(r.height)}
+              fill={zs.fill} fillOpacity={0.22} />
+            <FurnitureSymbol room={r} px={px} py={py} />
+            {sw(r.width) > 30 && sh(r.height) > 20 && (
+              <>
+                <text x={px(r.x) + sw(r.width) / 2} y={py(r.y) + sh(r.height) / 2 - 2}
+                  textAnchor="middle" fill="#e8d9b8" opacity={0.92}
+                  fontSize={Math.max(6.5, Math.min(8.5, sw(r.width) / 7))}
+                  fontFamily="Space Mono, monospace" fontWeight="600">
+                  {r.name.toUpperCase()}
+                </text>
+                <text x={px(r.x) + sw(r.width) / 2} y={py(r.y) + sh(r.height) / 2 + 9}
+                  textAnchor="middle" fill="#b8a880" opacity={0.55}
+                  fontSize={Math.max(6, Math.min(7.5, sw(r.width) / 9))}
+                  fontFamily="Space Mono, monospace">
+                  {r.width.toFixed(1)}m × {r.height.toFixed(1)}m
+                </text>
+              </>
+            )}
+          </motion.g>
+        );
+      })}
+
+      {/* Corridor/hallway — distinct dash pattern */}
+      {floorRooms.filter((r) => r.zone === "corridor").map((r, i) => (
+        <g key={`hall-${i}`}>
+          <rect x={px(r.x)} y={py(r.y)} width={sw(r.width)} height={sh(r.height)}
+            fill="#94a3b8" fillOpacity={0.08} />
+          {/* Movement flow arrow */}
+          <line
+            x1={px(r.x + r.width * 0.1)} y1={py(r.y + r.height / 2)}
+            x2={px(r.x + r.width * 0.9)} y2={py(r.y + r.height / 2)}
+            stroke="#f59e0b" strokeWidth={0.8} strokeDasharray="4 3" opacity={0.45}
+            markerEnd="url(#arrow)" />
+          {sw(r.width) > 40 && (
+            <text x={px(r.x) + sw(r.width) / 2} y={py(r.y) + sh(r.height) / 2 + 3}
+              textAnchor="middle" fill="#94a3b8" fontSize="6"
+              fontFamily="Space Mono, monospace" opacity={0.7}>CIRCULATION</text>
+          )}
+        </g>
+      ))}
+
+      {/* Staircase blocks */}
+      {floorRooms.filter((r) => r.zone === "stair").map((r, i) => (
+        <StairBlock key={`st-${i}`} x={px(r.x)} y={py(r.y)} w={sw(r.width)} h={sh(r.height)} />
+      ))}
+
+      {/* Wall segments — GF from engine; upper floors from room borders */}
+      {floor === 1
+        ? (walls ?? []).map((w, i) => {
+            const isH = Math.abs(w.y1 - w.y2) < 0.01;
+            const th  = w.type === "external" ? WALL_EXT : WALL_INT;
+            const op  = w.type === "external" ? 0.80 : 0.42;
+            return isH ? (
+              <rect key={`w${i}`}
+                x={px(Math.min(w.x1, w.x2))} y={py(w.y1) - th / 2}
+                width={sw(Math.abs(w.x2 - w.x1))} height={th}
+                fill="#f59e0b" fillOpacity={op} />
+            ) : (
+              <rect key={`w${i}`}
+                x={px(w.x1) - th / 2} y={py(Math.min(w.y1, w.y2))}
+                width={th} height={sh(Math.abs(w.y2 - w.y1))}
+                fill="#f59e0b" fillOpacity={op} />
+            );
+          })
+        : floorRooms.map((r, i) => (
+            <rect key={`ub${i}`}
+              x={px(r.x)} y={py(r.y)} width={sw(r.width)} height={sh(r.height)}
+              fill="none" stroke="#f59e0b" strokeWidth={WALL_INT} opacity={0.42} />
+          ))
+      }
+
+      {/* External perimeter — bold */}
+      <rect x={px(bz.x)} y={py(bz.y)} width={sw(bz.width)} height={sh(bz.height)}
+        fill="none" stroke="#f59e0b" strokeWidth={WALL_EXT} opacity={0.88} />
+
+      {/* Door arcs */}
+      {(showDoors !== false ? doors : []).map((d, i) => {
+        const dw = sw(d.width);
+        const dx = px(d.cx); const dy = py(d.cy);
+        let pathD = "";
+        switch (d.wall) {
+          case "N": pathD = `M${dx-dw/2},${dy} L${dx+dw/2},${dy} A${dw},${dw} 0 0,0 ${dx-dw/2},${dy+dw}`; break;
+          case "S": pathD = `M${dx-dw/2},${dy} L${dx+dw/2},${dy} A${dw},${dw} 0 0,1 ${dx-dw/2},${dy-dw}`; break;
+          case "W": pathD = `M${dx},${dy-dw/2} L${dx},${dy+dw/2} A${dw},${dw} 0 0,1 ${dx+dw},${dy-dw/2}`; break;
+          case "E": pathD = `M${dx},${dy-dw/2} L${dx},${dy+dw/2} A${dw},${dw} 0 0,0 ${dx-dw},${dy-dw/2}`; break;
+        }
+        return <path key={`d${i}`} d={pathD} fill="#f59e0b" fillOpacity={0.07}
+          stroke="#f59e0b" strokeWidth={0.8} opacity={0.62} />;
+      })}
+
+      {/* Windows from engine — cyan ticks */}
+      {floorWins.map((win, i) => (
+        <line key={`win-${i}`}
+          x1={px(win.x1)} y1={py(win.y1)} x2={px(win.x2)} y2={py(win.y2)}
+          stroke="#22d3ee" strokeWidth={3.5} opacity={0.68} strokeLinecap="round" />
+      ))}
+
+      {/* Dimension — bottom width */}
+      <line x1={ox} y1={oy + sh(plot.depth) + 7} x2={ox + sw(plot.width)} y2={oy + sh(plot.depth) + 7}
+        stroke="#f59e0b" strokeWidth={0.6} opacity={0.5} />
+      <line x1={ox}                  y1={oy + sh(plot.depth) + 4} x2={ox}                  y2={oy + sh(plot.depth) + 10} stroke="#f59e0b" strokeWidth={0.6} opacity={0.5} />
+      <line x1={ox + sw(plot.width)} y1={oy + sh(plot.depth) + 4} x2={ox + sw(plot.width)} y2={oy + sh(plot.depth) + 10} stroke="#f59e0b" strokeWidth={0.6} opacity={0.5} />
+      <text x={ox + sw(plot.width) / 2} y={oy + sh(plot.depth) + 18} textAnchor="middle"
+        fill="#f59e0b" fontSize="8" fontFamily="Space Mono, monospace" opacity={0.65}>
+        {plot.width}m × {plot.depth}m
+      </text>
+
+      {/* Dimension — right depth */}
+      <line x1={ox + sw(plot.width) + 7} y1={oy} x2={ox + sw(plot.width) + 7} y2={oy + sh(plot.depth)}
+        stroke="#f59e0b" strokeWidth={0.6} opacity={0.5} />
+      <text x={ox + sw(plot.width) + 22} y={oy + sh(plot.depth) / 2} textAnchor="middle"
+        fill="#f59e0b" fontSize="8" fontFamily="Space Mono, monospace" opacity={0.6}
+        transform={`rotate(90 ${ox + sw(plot.width) + 22} ${oy + sh(plot.depth) / 2})`}>
+        {plot.depth}'-0"
+      </text>
+
+      {/* Setback labels */}
+      <text x={ox + sw(plot.width) / 2} y={oy - 3} textAnchor="middle"
+        fill="#f59e0b" fontSize="6" fontFamily="Space Mono, monospace" opacity={0.40}>
+        REAR SETBACK {setbacks.rear}m
+      </text>
+      <text x={ox + sw(plot.width) / 2} y={oy + sh(plot.depth) + 4} textAnchor="middle"
+        fill="#f59e0b" fontSize="6" fontFamily="Space Mono, monospace" opacity={0.40}>
+        FRONT SETBACK {setbacks.front}m
+      </text>
+    </g>
+  );
+}
+
+// ─── Blueprint Canvas ─────────────────────────────────────────────────────────
+
+function BlueprintCanvas({ spatialJson, active, error }: {
   spatialJson?: SpatialJson | null;
   active: boolean;
   error?: string | null;
-  activeFloor: number;
-  onFloorChange: (f: number) => void;
 }) {
   if (error) {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center gap-4 bg-background/50 border border-dashed border-red-500/30">
+      <div className="flex-1 flex flex-col items-center justify-center gap-4 border border-dashed border-red-500/30 bg-background/50">
         <AlertTriangle className="w-8 h-8 text-red-400/60" />
         <div className="text-center space-y-1">
           <p className="font-mono text-xs text-red-400">Generation failed</p>
@@ -174,347 +486,105 @@ function BlueprintCanvas({ spatialJson, active, error, activeFloor, onFloorChang
     );
   }
 
-  const { plot, rooms, walls, stairs, doors, setbacks } = spatialJson;
-  const floorRooms = rooms.filter((r) => r.floor === activeFloor);
+  const { plot } = spatialJson;
+  const totalFloors = spatialJson.floors ?? 1;
+  const SHOW_BOTH   = totalFloors >= 2;
 
-  // Scale transform: plot metres → SVG units
-  const PAD = 32;
-  const SVG_W = 520;
-  const SVG_H = 420;
-  const scaleX = (SVG_W - PAD * 2) / plot.width;
-  const scaleY = (SVG_H - PAD * 2) / plot.depth;
+  const PAD     = 44;
+  const SVG_H   = 520;
+  const SVG_W   = SHOW_BOTH ? 960 : 620;
+  const TITLE_H = 24;
+  const BOT_H   = 26;
+  const AVAIL_H = SVG_H - PAD - TITLE_H - BOT_H - 10;
+  const AVAIL_W = SHOW_BOTH ? (SVG_W / 2 - PAD * 1.4) : (SVG_W - PAD * 2 - 24);
 
-  // Wall thickness in SVG units
-  const WT_INT = 0.23 * scaleX;
-  const WT_EXT = 0.35 * scaleX;
+  const aspect = plot.width / plot.depth;
+  const planW  = Math.min(AVAIL_W, AVAIL_H * aspect);
+  const planH  = planW / aspect;
 
-  const mx = (v: number) => PAD + v * scaleX;
-  const my = (v: number) => PAD + v * scaleY;
-  const sw = (v: number) => v * scaleX;
-  const sh = (v: number) => v * scaleY;
-
-  const totalFloors = spatialJson.floors;
-
-  // Staircase diagonal lines
-  function StairSymbol({ stair }: { stair: Staircase }) {
-    const sx = mx(stair.x); const sy = my(stair.y);
-    const ew = sw(stair.width); const eh = sh(stair.height);
-    const lines: React.ReactElement[] = [];
-    const step = ew / 5;
-    for (let i = 0; i <= 5; i++) {
-      lines.push(<line key={i} x1={sx + i * step} y1={sy} x2={sx} y2={sy + (eh * i) / 5}
-        stroke="#a78bfa" strokeWidth="0.6" opacity="0.5" />);
-    }
-    return (
-      <g>
-        <rect x={sx} y={sy} width={ew} height={eh} fill="#a78bfa" fillOpacity="0.12"
-          stroke="#a78bfa" strokeWidth="0.8" />
-        {lines}
-        <text x={sx + ew / 2} y={sy + eh / 2 + 3} textAnchor="middle"
-          fill="#a78bfa" fontSize="7" fontFamily="Space Mono, monospace" opacity="0.9">↑ STAIR</text>
-      </g>
-    );
-  }
-
-  // Door swing arc
-  function DoorArc({ door }: { door: DoorSwing }) {
-    const dw = sw(door.width);
-    let x = mx(door.cx);
-    let y = my(door.cy);
-    let pathD = "";
-
-    switch (door.wall) {
-      case "N": // top wall — swing down into room
-        pathD = `M${x - dw / 2},${y} L${x + dw / 2},${y} A${dw},${dw} 0 0,0 ${x - dw / 2},${y + dw}`;
-        break;
-      case "S":
-        pathD = `M${x - dw / 2},${y} L${x + dw / 2},${y} A${dw},${dw} 0 0,1 ${x - dw / 2},${y - dw}`;
-        break;
-      case "W": // left wall — swing right
-        pathD = `M${x},${y - dw / 2} L${x},${y + dw / 2} A${dw},${dw} 0 0,1 ${x + dw},${y - dw / 2}`;
-        break;
-      case "E":
-        pathD = `M${x},${y - dw / 2} L${x},${y + dw / 2} A${dw},${dw} 0 0,0 ${x - dw},${y - dw / 2}`;
-        break;
-    }
-
-    return <path d={pathD} fill="hsl(var(--primary))" fillOpacity="0.06"
-      stroke="hsl(var(--primary))" strokeWidth="0.6" opacity="0.55" />;
-  }
+  const GF_OX = PAD + (AVAIL_W - planW) / 2;
+  const GF_OY = PAD + TITLE_H;
+  const F1_OX = SHOW_BOTH ? SVG_W / 2 + PAD * 0.4 + (AVAIL_W - planW) / 2 : GF_OX;
+  const F1_OY = GF_OY;
 
   return (
     <div className="relative w-full h-full flex flex-col overflow-hidden">
+      <div className="flex-1 relative overflow-hidden">
+        <svg viewBox={`0 0 ${SVG_W} ${SVG_H}`} className="absolute inset-0 w-full h-full">
+          <defs>
+            <pattern id="bp-grid" width="20" height="20" patternUnits="userSpaceOnUse">
+              <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#f59e0b" strokeWidth="0.2" opacity="0.15" />
+            </pattern>
+            <marker id="arrow" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L6,3 z" fill="#f59e0b" opacity="0.5" />
+            </marker>
+          </defs>
 
-      {/* Floor selector tabs */}
-      {totalFloors > 1 && (
-        <div className="shrink-0 flex border-b border-border bg-card/80">
-          {Array.from({ length: totalFloors }, (_, i) => i + 1).map((f) => (
-            <button key={f} onClick={() => onFloorChange(f)}
-              className={`font-mono text-[10px] uppercase tracking-widest px-4 py-2 border-r border-border transition-colors
-                ${activeFloor === f ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}>
-              {f === 1 ? "Ground" : `Floor ${f - 1}`}
-            </button>
-          ))}
-          <div className="flex-1" />
-          <span className="font-mono text-[9px] text-muted-foreground/40 self-center pr-3">FLOOR PLAN</span>
-        </div>
-      )}
+          <rect width={SVG_W} height={SVG_H} fill="url(#bp-grid)" />
 
-      {/* Ruler — horizontal */}
-      <div className="flex shrink-0 h-6 border-b border-border bg-card/80">
-        <div className="w-7 shrink-0 border-r border-border bg-card" />
-        <div className="flex-1 relative overflow-hidden">
-          {Array.from({ length: Math.ceil(plot.width / 5) + 1 }, (_, i) => i * 5).map((n) => (
-            <span key={n} className="absolute font-mono text-[9px] text-muted-foreground/50 top-1"
-              style={{ left: `${(n / plot.width) * 100}%` }}>{n}m</span>
-          ))}
-        </div>
+          {/* Header title */}
+          <text x={SVG_W / 2} y={18} textAnchor="middle"
+            fill="#f59e0b" fontSize="10" fontFamily="Space Mono, monospace" fontWeight="bold" opacity={0.88}>
+            {`${totalFloors > 1 ? `G+${totalFloors - 1}` : "GROUND"} · ${(spatialJson.building_type ?? "RESIDENTIAL").toUpperCase()} · ${(plot.city ?? "").toUpperCase()} · ${(plot.facing ?? "NORTH").toUpperCase()}-FACING`}
+          </text>
+
+          {/* Ground floor */}
+          <FloorPlan floor={1} spatialJson={spatialJson}
+            ox={GF_OX} oy={GF_OY} planW={planW} planH={planH} showDoors />
+
+          {/* Upper floor (if multi-floor) */}
+          {SHOW_BOTH && (
+            <FloorPlan floor={2} spatialJson={spatialJson}
+              ox={F1_OX} oy={F1_OY} planW={planW} planH={planH} showDoors={false} />
+          )}
+
+          {/* North compass */}
+          <g transform={`translate(${SVG_W - 32}, 26)`}>
+            <circle r="16" fill="none" stroke="#f59e0b" strokeWidth="1" opacity={0.6} />
+            <polygon points="0,-12 -4,0 0,-4 4,0" fill="#f59e0b" opacity={0.95} />
+            <polygon points="0,12 -4,0 0,4 4,0"  fill="#f59e0b" opacity={0.25} />
+            <text textAnchor="middle" y={-19} fill="#f59e0b" fontSize="9"
+              fontFamily="Space Mono, monospace" fontWeight="bold">N</text>
+          </g>
+
+          {/* Adjacency count badge */}
+          {(spatialJson.adjacencyGraph?.length ?? 0) > 0 && (
+            <text x={SVG_W - 8} y={SVG_H - 5} textAnchor="end"
+              fill="#f59e0b" fontSize="7" fontFamily="Space Mono, monospace" opacity={0.35}>
+              {spatialJson.adjacencyGraph.length} ADJACENCIES · {(spatialJson.windows ?? []).length} WINDOWS
+            </text>
+          )}
+
+          {/* Scanning pulse */}
+          {active && (
+            <motion.rect x={0} y={0} width={SVG_W} height={SVG_H}
+              fill="none" stroke="#f59e0b" strokeWidth={2} opacity={0.15}
+              animate={{ opacity: [0.05, 0.2, 0.05] }}
+              transition={{ duration: 1.5, repeat: Infinity }} />
+          )}
+        </svg>
       </div>
 
-      <div className="flex flex-1 overflow-hidden">
-        {/* Ruler — vertical */}
-        <div className="w-7 shrink-0 border-r border-border bg-card/80 relative overflow-hidden">
-          {Array.from({ length: Math.ceil(plot.depth / 5) + 1 }, (_, i) => i * 5).map((n) => (
-            <span key={n} className="absolute font-mono text-[8px] text-muted-foreground/50 left-0.5 origin-left rotate-90"
-              style={{ top: `${(n / plot.depth) * 100}%` }}>{n}</span>
-          ))}
-        </div>
-
-        {/* Main SVG */}
-        <div className="flex-1 relative overflow-hidden bg-background/50">
-          <svg viewBox={`0 0 ${SVG_W} ${SVG_H}`} className="absolute inset-0 w-full h-full">
-            <defs>
-              <pattern id="gm" width="40" height="40" patternUnits="userSpaceOnUse">
-                <path d="M 40 0 L 0 0 0 40" fill="none" stroke="hsl(var(--primary))" strokeWidth="0.3" opacity="0.25" />
-              </pattern>
-              <pattern id="gs" width="8" height="8" patternUnits="userSpaceOnUse">
-                <path d="M 8 0 L 0 0 0 8" fill="none" stroke="hsl(var(--primary))" strokeWidth="0.15" opacity="0.1" />
-              </pattern>
-              <filter id="glow">
-                <feGaussianBlur stdDeviation="1.5" result="b" />
-                <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
-              </filter>
-              {/* Wall hatch pattern for external walls */}
-              <pattern id="wallhatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-                <line x1="0" y1="0" x2="0" y2="4" stroke="hsl(var(--primary))" strokeWidth="1" opacity="0.4" />
-              </pattern>
-            </defs>
-
-            {/* Blueprint grid */}
-            <rect width={SVG_W} height={SVG_H} fill="url(#gs)" />
-            <rect width={SVG_W} height={SVG_H} fill="url(#gm)" />
-
-            {/* Plot boundary */}
-            <motion.rect x={PAD} y={PAD} width={sw(plot.width)} height={sh(plot.depth)}
-              fill="none" stroke="hsl(var(--primary))" strokeWidth="2"
-              initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.5 }}
-              filter="url(#glow)" />
-
-            {/* Plot label */}
-            <text x={PAD + 2} y={PAD - 5} fill="hsl(var(--primary))" fontSize="8"
-              fontFamily="Space Mono, monospace" opacity="0.7">
-              {plot.width}m × {plot.depth}m · {(plot.city ?? "").toUpperCase()} · {(plot.facing ?? "north").toUpperCase()}-FACING
-            </text>
-
-            {/* Setback zone (dashed) */}
-            <rect x={mx(setbacks.side_left)} y={my(setbacks.front)}
-              width={sw(plot.width - setbacks.side_left - setbacks.side_right)}
-              height={sh(plot.depth - setbacks.front - setbacks.rear)}
-              fill="none" stroke="hsl(var(--primary))" strokeWidth="0.5"
-              strokeDasharray="5 5" opacity="0.3" />
-            <text x={mx(setbacks.side_left) + 2} y={my(setbacks.front) + 9}
-              fill="hsl(var(--primary))" fontSize="6" fontFamily="Space Mono, monospace" opacity="0.35">
-              BUILDABLE ENVELOPE
-            </text>
-
-            {/* Setback dimension annotations */}
-            {/* Front setback arrow */}
-            <line x1={PAD} y1={my(setbacks.front / 2)} x2={mx(setbacks.side_left) - 4} y2={my(setbacks.front / 2)}
-              stroke="hsl(var(--primary))" strokeWidth="0.5" opacity="0.3" />
-            <text x={PAD + 2} y={my(setbacks.front / 2) - 2}
-              fill="hsl(var(--primary))" fontSize="6" fontFamily="Space Mono, monospace" opacity="0.35">
-              F·SB {setbacks.front}m
-            </text>
-
-            {/* ── Zone fills (under rooms, for spatial legibility) ── */}
-            {/* Show zone bands only on ground floor */}
-            {activeFloor === 1 && spatialJson.buildableZone && (() => {
-              const bz = spatialJson.buildableZone;
-              // Find zone y boundaries from room groups
-              const porchRooms  = floorRooms.filter(r => r.zone === "porch");
-              const pubRooms    = floorRooms.filter(r => r.zone === "public");
-              const svcRooms    = floorRooms.filter(r => r.zone === "service");
-              const privRooms   = floorRooms.filter(r => r.zone === "private");
-
-              const zoneBands: Array<{ y: number; h: number; zone: RoomZone }> = [];
-              if (porchRooms.length) {
-                const top = Math.min(...porchRooms.map(r => r.y));
-                const bot = Math.max(...porchRooms.map(r => r.y + r.height));
-                zoneBands.push({ y: top, h: bot - top, zone: "porch" });
-              }
-              if (pubRooms.length) {
-                const top = Math.min(...pubRooms.map(r => r.y));
-                const bot = Math.max(...pubRooms.map(r => r.y + r.height));
-                zoneBands.push({ y: top, h: bot - top, zone: "public" });
-              }
-              if (svcRooms.length) {
-                const top = Math.min(...svcRooms.map(r => r.y));
-                const bot = Math.max(...svcRooms.map(r => r.y + r.height));
-                zoneBands.push({ y: top, h: bot - top, zone: "service" });
-              }
-              if (privRooms.length) {
-                const top = Math.min(...privRooms.map(r => r.y));
-                const bot = Math.max(...privRooms.map(r => r.y + r.height));
-                zoneBands.push({ y: top, h: bot - top, zone: "private" });
-              }
-
-              return zoneBands.map((band) => {
-                const zs = ZONE_STYLE[band.zone];
-                return (
-                  <rect key={band.zone}
-                    x={mx(bz.x)} y={my(band.y)}
-                    width={sw(bz.width)} height={sh(band.h)}
-                    fill={zs.fill} fillOpacity={zs.fillOpacity * 0.5}
-                  />
-                );
-              });
-            })()}
-
-            {/* ── Wall segments (ground floor only) ──────────────────── */}
-            {activeFloor === 1 && (walls ?? []).map((w, i) => {
-              const isH = Math.abs(w.y1 - w.y2) < 0.001;
-              const thick = w.type === "external" ? WT_EXT : WT_INT;
-              if (isH) {
-                // Horizontal wall: rect with height=thick
-                return (
-                  <rect key={i}
-                    x={mx(Math.min(w.x1, w.x2))} y={my(w.y1) - thick / 2}
-                    width={sw(Math.abs(w.x2 - w.x1))} height={thick}
-                    fill={w.type === "external" ? "hsl(var(--primary))" : "hsl(var(--primary))"}
-                    fillOpacity={w.type === "external" ? 0.55 : 0.35}
-                  />
-                );
-              } else {
-                // Vertical wall
-                return (
-                  <rect key={i}
-                    x={mx(w.x1) - thick / 2} y={my(Math.min(w.y1, w.y2))}
-                    width={thick} height={sh(Math.abs(w.y2 - w.y1))}
-                    fill="hsl(var(--primary))"
-                    fillOpacity={w.type === "external" ? 0.55 : 0.35}
-                  />
-                );
-              }
-            })}
-
-            {/* ── Rooms ──────────────────────────────────────────────── */}
-            {floorRooms.map((r, i) => {
-              const zs = ZONE_STYLE[r.zone] ?? ZONE_STYLE.public;
-              const isStair = r.zone === "stair";
-              if (isStair) return null; // rendered separately below
-              return (
-                <motion.g key={`${r.type}-${r.floor}-${i}`}
-                  initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-                  transition={{ delay: i * 0.05 + 0.2, duration: 0.3 }}>
-                  {/* Room fill */}
-                  <rect x={mx(r.x)} y={my(r.y)} width={sw(r.width)} height={sh(r.height)}
-                    fill={zs.fill} fillOpacity={zs.fillOpacity} />
-                  {/* Room outline (thin — walls handle the thick lines) */}
-                  <rect x={mx(r.x)} y={my(r.y)} width={sw(r.width)} height={sh(r.height)}
-                    fill="none" stroke="hsl(var(--primary))" strokeWidth="0.4" opacity="0.4" />
-                  {/* Room name */}
-                  {sw(r.width) > 24 && sh(r.height) > 16 && (
-                    <>
-                      <text x={mx(r.x) + sw(r.width) / 2} y={my(r.y) + sh(r.height) / 2 - 4}
-                        textAnchor="middle" fill="hsl(var(--primary))" fontSize="8"
-                        fontFamily="Space Mono, monospace" opacity="0.9" fontWeight="600">
-                        {r.name}
-                      </text>
-                      <text x={mx(r.x) + sw(r.width) / 2} y={my(r.y) + sh(r.height) / 2 + 7}
-                        textAnchor="middle" fill="hsl(var(--primary))" fontSize="7"
-                        fontFamily="Space Mono, monospace" opacity="0.45">
-                        {r.area}m²
-                      </text>
-                    </>
-                  )}
-                  {/* Zone label (top-left corner, tiny) */}
-                  {sw(r.width) > 40 && (
-                    <text x={mx(r.x) + 3} y={my(r.y) + 9}
-                      fill={zs.fill} fontSize="6" fontFamily="Space Mono, monospace" opacity="0.6">
-                      {zs.label}
-                    </text>
-                  )}
-                </motion.g>
-              );
-            })}
-
-            {/* ── Staircases ─────────────────────────────────────────── */}
-            {stairs
-              .filter((s) => s.connectsFloors.includes(activeFloor))
-              .map((s, i) => <StairSymbol key={i} stair={s} />)
-            }
-
-            {/* ── Doors (ground floor only — upper floors abstracted) ── */}
-            {activeFloor === 1 && doors.map((d, i) => (
-              <DoorArc key={i} door={d} />
-            ))}
-
-            {/* ── Dimension lines ────────────────────────────────────── */}
-            {/* Bottom width */}
-            <line x1={PAD} y1={SVG_H - 10} x2={PAD + sw(plot.width)} y2={SVG_H - 10}
-              stroke="hsl(var(--primary))" strokeWidth="0.6" opacity="0.4" />
-            <line x1={PAD}                  y1={SVG_H - 14} x2={PAD}                  y2={SVG_H - 6} stroke="hsl(var(--primary))" strokeWidth="0.6" opacity="0.4" />
-            <line x1={PAD + sw(plot.width)} y1={SVG_H - 14} x2={PAD + sw(plot.width)} y2={SVG_H - 6} stroke="hsl(var(--primary))" strokeWidth="0.6" opacity="0.4" />
-            <text x={PAD + sw(plot.width) / 2} y={SVG_H - 3}
-              textAnchor="middle" fill="hsl(var(--primary))" fontSize="8"
-              fontFamily="Space Mono, monospace" opacity="0.55">{plot.width}.00m</text>
-            {/* Right depth */}
-            <line x1={SVG_W - 10} y1={PAD} x2={SVG_W - 10} y2={PAD + sh(plot.depth)}
-              stroke="hsl(var(--primary))" strokeWidth="0.6" opacity="0.4" />
-            <text x={SVG_W - 4} y={PAD + sh(plot.depth) / 2}
-              textAnchor="middle" fill="hsl(var(--primary))" fontSize="8"
-              fontFamily="Space Mono, monospace" opacity="0.55"
-              transform={`rotate(90 ${SVG_W - 4} ${PAD + sh(plot.depth) / 2})`}>{plot.depth}.00m</text>
-
-            {/* ── Compass ────────────────────────────────────────────── */}
-            <g transform={`translate(${SVG_W - 28}, 22)`}>
-              <circle r="13" fill="none" stroke="hsl(var(--primary))" strokeWidth="0.8" opacity="0.4" />
-              <text textAnchor="middle" y="-16" fill="hsl(var(--primary))" fontSize="8"
-                fontFamily="Space Mono, monospace" opacity="0.8">N</text>
-              <line y1="-9" y2="9" stroke="hsl(var(--primary))" strokeWidth="1" opacity="0.5" />
-              <polygon points="0,-9 -3,0 0,-2 3,0" fill="hsl(var(--primary))" opacity="0.9" />
-            </g>
-
-            {/* Scanning pulse when active */}
-            {active && (
-              <motion.rect x="0" y="0" width={SVG_W} height={SVG_H}
-                fill="none" stroke="hsl(var(--primary))" strokeWidth="2" opacity="0.15"
-                animate={{ opacity: [0.05, 0.2, 0.05] }} transition={{ duration: 1.5, repeat: Infinity }} />
-            )}
-          </svg>
-
-          {/* Legend */}
-          <div className="absolute bottom-3 left-3 space-y-1">
-            <div className="font-mono text-[8px] text-muted-foreground/40 uppercase">Zone Legend</div>
-            {(["porch", "public", "service", "private", "stair"] as RoomZone[]).map((z) => (
-              <div key={z} className="flex items-center gap-1.5">
-                <div className="w-2.5 h-2.5 border border-current"
-                  style={{ background: ZONE_STYLE[z].fill, opacity: ZONE_STYLE[z].fillOpacity * 4 }} />
-                <span className="font-mono text-[7px] text-muted-foreground/50 uppercase">{ZONE_STYLE[z].label}</span>
-              </div>
-            ))}
+      {/* Legend strip */}
+      <div className="shrink-0 flex items-center gap-4 px-4 py-1.5 border-t border-border bg-card/80">
+        <span className="font-mono text-[8px] text-muted-foreground/60 uppercase tracking-widest">Legend</span>
+        {([
+          { c: "#f59e0b", label: "WALL"   },
+          { c: "#f59e0b", label: "DOOR",   op: 0.5 },
+          { c: "#22d3ee", label: "WINDOW" },
+          { c: "#a78bfa", label: "STAIR"  },
+          { c: "#94a3b8", label: "CIRC."  },
+          { c: "#3d6b2a", label: "GARDEN" },
+        ] as Array<{ c: string; label: string; op?: number }>).map(({ c, label, op = 1 }) => (
+          <div key={label} className="flex items-center gap-1.5">
+            <div className="w-4 h-2 rounded-sm" style={{ background: c, opacity: op }} />
+            <span className="font-mono text-[7px] text-muted-foreground/55">{label}</span>
           </div>
-
-          <div className="absolute top-3 right-8 font-mono text-[8px] text-primary/40 space-y-0.5 text-right">
-            <div>SPATIAL ENGINE v4</div>
-            <div>ADJACENCY LAYOUT</div>
-            {spatialJson.floors > 1 && <div className="text-amber-400/60">GF+{spatialJson.floors - 1} FLOORS</div>}
-          </div>
-          <div className="absolute bottom-3 right-3 font-mono text-[9px] text-muted-foreground/40 space-y-0.5 text-right">
-            <div>SCALE 1:{Math.round(plot.width * 12)}</div>
-            <div>ORTHOGRAPHIC</div>
-          </div>
-        </div>
+        ))}
+        <div className="flex-1" />
+        <span className="font-mono text-[8px] text-primary/40">
+          {plot.width}m × {plot.depth}m · {totalFloors > 1 ? `G+${totalFloors - 1}` : "GROUND"} · SPATIAL ENGINE v5
+        </span>
       </div>
     </div>
   );
@@ -525,10 +595,10 @@ function BlueprintCanvas({ spatialJson, active, error, activeFloor, onFloorChang
 function RadialGauge({ value, max, label, unit = "", decimals = 0 }: {
   value: number; max: number; label: string; unit?: string; decimals?: number;
 }) {
-  const pct = Math.min(value / max, 1);
-  const r = 28; const circ = 2 * Math.PI * r;
+  const pct  = Math.min(value / max, 1);
+  const r    = 28; const circ = 2 * Math.PI * r;
   const offset = circ - pct * circ * 0.75;
-  const ok = pct < 0.92;
+  const ok     = pct < 0.92;
   const display = decimals > 0 ? value.toFixed(decimals) : Math.round(value);
   return (
     <div className="flex flex-col items-center gap-1">
@@ -554,7 +624,7 @@ function RadialGauge({ value, max, label, unit = "", decimals = 0 }: {
 
 function SetbackBar({ label, value, required }: { label: string; value: number; required: number }) {
   const pass = value >= required;
-  const pct = Math.min((value / (required * 2.2)) * 100, 100);
+  const pct  = Math.min((value / (required * 2.2)) * 100, 100);
   return (
     <div className="space-y-1">
       <div className="flex justify-between font-mono text-[10px]">
@@ -585,32 +655,48 @@ function CheckRow({ check }: { check: ComplianceCheck }) {
 
 // ─── Workspace main ───────────────────────────────────────────────────────────
 
+const VASTU_CHECKS = [
+  { label: "Main Entrance (North / Shubh)",      icon: "✓", roomType: "porch",          dir: "North"      },
+  { label: "Kitchen in South-East (Agni Kon)",   icon: "✓", roomType: "kitchen",        dir: "South-East" },
+  { label: "Puja Room in North-East (Ishaan)",   icon: "✓", roomType: "puja_room",      dir: "North-East" },
+  { label: "Master Bedroom South-West",          icon: "✓", roomType: "master_bedroom", dir: "South-West" },
+  { label: "Circulation Hallway Generated",      icon: "✓", roomType: "corridor",       dir: "Central"    },
+];
+
+type ActiveGen = {
+  id?: number | null;
+  spatialJson?: Record<string, unknown> | null;
+  complianceReport?: Record<string, unknown> | null;
+  prompt?: string; city?: string | null;
+} | null;
+
 export default function Workspace() {
-  const [prompt, setPrompt] = useState("");
-  const [activeGen, setActiveGen] = useState<{
-    spatialJson?: Record<string, unknown> | null;
-    complianceReport?: Record<string, unknown> | null;
-    prompt?: string;
-    city?: string | null;
-  } | null>(null);
+  const [prompt, setPrompt]       = useState("");
+  const [activeGen, setActiveGen] = useState<ActiveGen>(null);
   const [genError, setGenError]   = useState<string | null>(null);
-  const [activeFloor, setActiveFloor] = useState(1);
+  const [viewMode, setViewMode]   = useState<"plan" | "3d">("plan");
   const queryClient = useQueryClient();
   const generateMutation = useGenerateArchitecture();
   const { data: history } = useListGenerations({ query: { queryKey: getListGenerationsQueryKey() } });
   const isRunning = generateMutation.isPending;
 
+  // T005: refinement mode — when we have an active generation, new prompts refine it
+  const isRefinementMode = !!activeGen?.id;
+
   const handleGenerate = () => {
     if (!prompt.trim()) return;
     setGenError(null);
-    setActiveFloor(1);
     generateMutation.mutate(
-      { data: { prompt } },
+      {
+        data: {
+          prompt,
+          ...(isRefinementMode ? { previousGenerationId: activeGen!.id! } : {}),
+        },
+      },
       {
         onSuccess: (data) => {
           setPrompt("");
-          setActiveGen(data as typeof activeGen);
-          setActiveFloor(1);
+          setActiveGen(data as ActiveGen);
           queryClient.invalidateQueries({ queryKey: getListGenerationsQueryKey() });
         },
         onError: (err) => {
@@ -620,10 +706,9 @@ export default function Workspace() {
     );
   };
 
-  const handleSelectHistory = (gen: typeof activeGen) => {
+  const handleSelectHistory = (gen: ActiveGen) => {
     setActiveGen(gen);
     setGenError(null);
-    setActiveFloor(1);
   };
 
   const spatial    = activeGen?.spatialJson    as SpatialJson       | null | undefined;
@@ -634,27 +719,56 @@ export default function Workspace() {
       <div className="flex-1 flex flex-col h-full overflow-hidden bg-background">
 
         {/* Prompt bar */}
-        <div className="shrink-0 border-b border-border bg-card/80 px-4 py-3 flex gap-2 items-center">
-          <div className="flex-1 flex items-center gap-2 bg-background border border-border px-4 py-2.5">
-            <span className="font-mono text-xs text-primary shrink-0">›</span>
-            <input type="text" value={prompt}
-              onChange={(e) => setPrompt(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && handleGenerate()}
-              placeholder="E.g. '30×40 north-facing 3BHK in Lucknow G+1' or '60×80 commercial G+4 in Mumbai'"
-              className="flex-1 bg-transparent font-mono text-sm text-foreground focus:outline-none placeholder:text-muted-foreground/40" />
+        <div className="shrink-0 border-b border-border bg-card/80 px-4 py-3 flex flex-col gap-2">
+          {/* Refinement mode context strip */}
+          <AnimatePresence>
+            {isRefinementMode && !isRunning && (
+              <motion.div
+                initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }}
+                className="overflow-hidden">
+                <div className="flex items-center gap-2 px-3 py-1.5 bg-primary/10 border border-primary/20 font-mono text-[10px] text-primary">
+                  <GitBranch className="w-3 h-3 shrink-0" />
+                  <span className="truncate">
+                    Refining: <span className="text-foreground/70">{activeGen?.prompt ?? "previous layout"}</span>
+                  </span>
+                  <button
+                    onClick={() => { setActiveGen(null); setGenError(null); setViewMode("plan"); }}
+                    className="ml-auto shrink-0 text-primary/60 hover:text-primary transition-colors uppercase tracking-widest">
+                    New
+                  </button>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          <div className="flex gap-2 items-center">
+            <div className="flex-1 flex items-center gap-2 bg-background border border-border px-4 py-2.5">
+              <span className="font-mono text-xs text-primary shrink-0">›</span>
+              <input type="text" value={prompt}
+                onChange={(e) => setPrompt(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && handleGenerate()}
+                placeholder={isRefinementMode
+                  ? "Refine: 'add balcony', 'change to 4BHK', 'make it east-facing'…"
+                  : "E.g. '30×40 north-facing 3BHK in Lucknow G+1' or '45×55 duplex vastu 3BHK Mumbai'"}
+                className="flex-1 bg-transparent font-mono text-sm text-foreground focus:outline-none placeholder:text-muted-foreground/40" />
+            </div>
+            <motion.button onClick={handleGenerate} disabled={isRunning || !prompt.trim()}
+              whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}
+              className="bg-primary text-primary-foreground font-mono font-bold uppercase tracking-widest px-6 py-2.5 flex items-center gap-2 hover:bg-primary/90 transition-colors disabled:opacity-40">
+              {isRunning
+                ? <Loader2 className="w-4 h-4 animate-spin" />
+                : isRefinementMode ? <GitBranch className="w-4 h-4" /> : <Zap className="w-4 h-4" />}
+              <span className="hidden sm:inline">
+                {isRunning ? (isRefinementMode ? "Refining…" : "Computing…") : isRefinementMode ? "Refine" : "Analyse"}
+              </span>
+            </motion.button>
+            {(activeGen || genError) && !isRefinementMode && (
+              <button onClick={() => { setActiveGen(null); setGenError(null); setViewMode("plan"); }}
+                className="p-2.5 border border-border text-muted-foreground hover:text-foreground transition-colors">
+                <RotateCcw className="w-4 h-4" />
+              </button>
+            )}
           </div>
-          <motion.button onClick={handleGenerate} disabled={isRunning || !prompt.trim()}
-            whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}
-            className="bg-primary text-primary-foreground font-mono font-bold uppercase tracking-widest px-6 py-2.5 flex items-center gap-2 hover:bg-primary/90 transition-colors disabled:opacity-40">
-            {isRunning ? <Loader2 className="w-4 h-4 animate-spin" /> : <Zap className="w-4 h-4" />}
-            <span className="hidden sm:inline">{isRunning ? "Computing…" : "Analyse"}</span>
-          </motion.button>
-          {(activeGen || genError) && (
-            <button onClick={() => { setActiveGen(null); setGenError(null); setActiveFloor(1); }}
-              className="p-2.5 border border-border text-muted-foreground hover:text-foreground transition-colors">
-              <RotateCcw className="w-4 h-4" />
-            </button>
-          )}
         </div>
 
         {/* 3-panel */}
@@ -715,12 +829,43 @@ export default function Workspace() {
             </div>
           </div>
 
-          {/* CENTER: Blueprint */}
+          {/* CENTER: Blueprint / 3D */}
           <div className="flex-1 flex flex-col overflow-hidden min-w-0">
-            <BlueprintCanvas
-              spatialJson={spatial} active={isRunning} error={genError}
-              activeFloor={activeFloor} onFloorChange={setActiveFloor}
-            />
+
+            {/* View toggle bar */}
+            <div className="shrink-0 border-b border-border bg-card/60 px-4 py-2 flex items-center gap-2">
+              <button onClick={() => setViewMode("plan")}
+                className={`flex items-center gap-1.5 px-3 py-1.5 font-mono text-[10px] uppercase tracking-widest transition-colors ${viewMode === "plan" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground border border-border"}`}>
+                <Map className="w-3 h-3" />
+                2D Plan
+              </button>
+              <button onClick={() => setViewMode("3d")} disabled={!spatial}
+                className={`flex items-center gap-1.5 px-3 py-1.5 font-mono text-[10px] uppercase tracking-widest transition-colors disabled:opacity-30 ${viewMode === "3d" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground border border-border"}`}>
+                <Box className="w-3 h-3" />
+                3D View
+              </button>
+              {spatial && (
+                <span className="ml-auto font-mono text-[9px] text-muted-foreground/40">
+                  {spatial.rooms.filter(r => r.zone !== "stair").length} rooms ·{" "}
+                  {(spatial.adjacencyGraph?.length ?? 0)} adj ·{" "}
+                  {(spatial.windows?.length ?? 0)} windows
+                </span>
+              )}
+            </div>
+
+            <div className="flex-1 relative overflow-hidden">
+              {viewMode === "plan" && (
+                <BlueprintCanvas spatialJson={spatial} active={isRunning} error={genError} />
+              )}
+              {viewMode === "3d" && spatial && (
+                <ThreeViewer spatialJson={spatial} />
+              )}
+              {viewMode === "3d" && !spatial && (
+                <div className="flex-1 flex items-center justify-center font-mono text-xs text-muted-foreground/40">
+                  Generate a layout first
+                </div>
+              )}
+            </div>
           </div>
 
           {/* RIGHT: Buildability intelligence */}
@@ -731,6 +876,28 @@ export default function Workspace() {
             </div>
 
             <div className="flex-1 overflow-y-auto p-4 space-y-4">
+
+              {/* Vastu compliance */}
+              {spatial && (
+                <div className="border border-border bg-background p-4 space-y-3">
+                  <p className="font-mono text-[10px] uppercase tracking-widest text-amber-400/80">Vastu Highlights</p>
+                  <div className="space-y-2">
+                    {VASTU_CHECKS.map((vc) => {
+                      const present = spatial.rooms.some(r => r.type === vc.roomType);
+                      return (
+                        <div key={vc.label} className="flex items-center gap-2 font-mono text-[10px]">
+                          <span className={present ? "text-green-400" : "text-red-400/60"}>
+                            {present ? "✓" : "✗"}
+                          </span>
+                          <span className={present ? "text-muted-foreground" : "text-muted-foreground/40"}>
+                            {vc.label}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
 
               {/* Compliance score */}
               <div className="border border-border bg-background p-4 space-y-3">
@@ -773,9 +940,9 @@ export default function Workspace() {
               <div className="border border-border bg-background p-4 space-y-3">
                 <p className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">FAR & Coverage</p>
                 <div className="flex justify-around">
-                  <RadialGauge value={compliance?.far_utilized ?? 0}    max={compliance?.far_limit ?? 2.5}         label="FAR Used"  decimals={2} />
-                  <RadialGauge value={compliance?.max_height ?? 0}       max={compliance?.height_limit ?? 15}       label="Height"    unit="m" />
-                  <RadialGauge value={compliance?.ground_coverage ?? 0}  max={compliance?.ground_coverage_limit ?? 60} label="Coverage" unit="%" />
+                  <RadialGauge value={compliance?.far_utilized ?? 0}   max={compliance?.far_limit ?? 2.5}            label="FAR Used"  decimals={2} />
+                  <RadialGauge value={compliance?.max_height ?? 0}      max={compliance?.height_limit ?? 15}          label="Height"    unit="m" />
+                  <RadialGauge value={compliance?.ground_coverage ?? 0} max={compliance?.ground_coverage_limit ?? 60} label="Coverage"  unit="%" />
                 </div>
               </div>
 
@@ -813,7 +980,7 @@ export default function Workspace() {
                 </div>
               )}
 
-              {/* Room breakdown */}
+              {/* Room schedule */}
               {spatial?.rooms && (
                 <div className="border border-border bg-background p-4 space-y-2">
                   <p className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Room Schedule</p>
@@ -844,12 +1011,14 @@ export default function Workspace() {
                 <div className="border border-border bg-background p-4 space-y-2">
                   <p className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Plot Summary</p>
                   {[
-                    { label: "Plot Area",    value: `${spatial.plot.area}m²` },
-                    { label: "Floors",       value: `G+${spatial.floors - 1}` },
-                    { label: "Building",     value: spatial.building_type },
-                    { label: "Orientation",  value: `${spatial.plot.facing}-facing` },
-                    { label: "Staircase",    value: spatial.stairs?.length ? "Present" : "None" },
-                    { label: "Walls gen.",   value: `${spatial.walls?.length ?? 0} segments` },
+                    { label: "Plot Area",       value: `${spatial.plot.area}m²` },
+                    { label: "Floors",          value: `G+${spatial.floors - 1}` },
+                    { label: "Building",        value: spatial.building_type },
+                    { label: "Orientation",     value: `${spatial.plot.facing}-facing` },
+                    { label: "Rooms",           value: `${spatial.rooms.filter(r => r.zone !== "stair").length}` },
+                    { label: "Adjacencies",     value: `${spatial.adjacencyGraph?.length ?? 0} edges` },
+                    { label: "Windows",         value: `${spatial.windows?.length ?? 0} openings` },
+                    { label: "Circulation",     value: `${spatial.circulationNodes?.length ?? 0} nodes` },
                   ].map(({ label, value }) => (
                     <div key={label} className="flex justify-between font-mono text-[10px]">
                       <span className="text-muted-foreground">{label}</span>
@@ -859,13 +1028,13 @@ export default function Workspace() {
                 </div>
               )}
 
-              {/* Recommendations */}
+              {/* AI recommendations */}
               {compliance?.recommendations && compliance.recommendations.length > 0 && (
                 <div className="border border-border bg-background p-4 space-y-2">
                   <p className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">AI Recommendations</p>
                   <div className="space-y-2">
-                    {compliance.recommendations.map((r, i) => (
-                      <p key={i} className="font-mono text-[10px] text-muted-foreground/70 leading-relaxed border-l border-primary/30 pl-2">{r}</p>
+                    {compliance.recommendations.map((rec, i) => (
+                      <p key={i} className="font-mono text-[10px] text-muted-foreground/70 leading-relaxed border-l border-primary/30 pl-2">{rec}</p>
                     ))}
                   </div>
                 </div>

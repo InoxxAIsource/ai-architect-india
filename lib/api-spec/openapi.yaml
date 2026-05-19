@@ -493,6 +493,9 @@ components:
           minLength: 1
         city:
           type: string
+        previousGenerationId:
+          type: integer
+          description: ID of a previous generation to refine. When supplied, Gemini receives the existing layout as context and modifies it incrementally rather than generating from scratch.
 
     CityRegulations:
       type: object

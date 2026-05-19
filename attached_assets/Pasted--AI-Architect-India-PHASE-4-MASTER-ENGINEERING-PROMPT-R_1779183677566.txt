@@ -1,0 +1,573 @@
+# AI Architect India — PHASE 4 MASTER ENGINEERING PROMPT
+
+# REAL Computational Architecture Engine
+
+IMPORTANT:
+The previous audit revealed the truth:
+
+The current platform is still:
+
+# “text → rectangle packing → SVG”
+
+NOT:
+
+# real computational architecture software.
+
+This phase changes that.
+
+==================================================
+CRITICAL DEVELOPMENT RULE
+=========================
+
+STOP:
+
+* fake AI outputs
+* mock geometry
+* decorative SVG generation
+* dashboard-style features
+* simulated intelligence
+
+START building:
+
+# actual architectural computation.
+
+==================================================
+PRIMARY OBJECTIVE
+=================
+
+Transform the engine from:
+
+Prompt
+→ zone strip packing
+
+INTO:
+
+Prompt
+→ adjacency graph
+→ circulation graph
+→ constraint solving
+→ staircase logic
+→ wall system
+→ openings
+→ editable geometry
+→ real 3D extrusion
+
+==================================================
+MOST IMPORTANT RULE
+===================
+
+DO NOT redesign UI.
+
+The current UI is good enough.
+
+ALL engineering effort must now focus on:
+
+# computational spatial intelligence.
+
+==================================================
+CURRENT ENGINE PROBLEM
+======================
+
+The current layout engine:
+
+* sequentially packs rectangles
+* lacks movement logic
+* lacks circulation
+* lacks hierarchy
+* lacks architectural realism
+
+This must be replaced.
+
+==================================================
+PHASE 4 PRIORITY ORDER
+======================
+
+1. circulation engine
+2. adjacency graph
+3. staircase core
+4. wall graph system
+5. openings system
+6. editable geometry
+7. real 3D extrusion
+8. walkthrough navigation
+
+==================================================
+STEP 1 — REBUILD LAYOUT ENGINE
+==============================
+
+Replace:
+layout-engine.ts strip packing logic.
+
+Build:
+
+# graph-based architectural generation.
+
+==================================================
+NEW PIPELINE
+============
+
+Prompt
+→ Parse requirements
+→ Load city bylaws
+→ Build adjacency graph
+→ Build circulation graph
+→ Generate staircase core
+→ Solve room placement
+→ Generate wall graph
+→ Generate openings
+→ Render SVG
+→ Extrude 3D
+
+==================================================
+STEP 2 — IMPLEMENT ADJACENCY GRAPH
+==================================
+
+Create real adjacency relationships.
+
+==================================================
+EXAMPLE GRAPH
+=============
+
+Living Room
+↔ Dining
+↔ Entry
+
+Dining
+↔ Kitchen
+
+Kitchen
+↔ Utility
+
+Master Bedroom
+↔ Attached Bath
+↔ Walk-in Closet
+
+Staircase
+↔ Hallway
+↔ All Floors
+
+==================================================
+IMPORTANT
+=========
+
+Rooms must NO LONGER be placed randomly.
+
+Placement must derive from:
+
+# relationship graphs.
+
+==================================================
+STEP 3 — IMPLEMENT CIRCULATION ENGINE
+=====================================
+
+THIS IS THE HIGHEST PRIORITY.
+
+Architecture is:
+
+# movement through space.
+
+==================================================
+BUILD
+=====
+
+* central hallway logic
+* movement spine
+* room accessibility validation
+* navigation flow
+* public/private transitions
+
+==================================================
+RULES
+=====
+
+Every room must:
+
+* be reachable
+* have valid access
+* connect logically
+
+==================================================
+EXAMPLES
+========
+
+Entry
+→ foyer
+→ living
+→ hallway
+→ bedrooms
+
+Kitchen
+→ dining
+
+Staircase
+→ hallway
+
+==================================================
+IMPORTANT
+=========
+
+No more disconnected rectangles.
+
+==================================================
+STEP 4 — IMPLEMENT STAIRCASE CORE
+=================================
+
+The current engine ignores:
+
+# vertical architecture.
+
+==================================================
+MANDATORY FOR
+=============
+
+* G+1
+* duplex
+* 2 floors
+* 3 floors
+* villas
+* commercial
+
+==================================================
+GENERATE
+========
+
+* staircase geometry
+* tread/riser approximation
+* staircase shaft
+* floor connectivity
+* landing logic
+
+==================================================
+IMPORTANT
+=========
+
+If floors > 1:
+stairs are REQUIRED.
+
+==================================================
+STEP 5 — IMPLEMENT WALL GRAPH SYSTEM
+====================================
+
+Current SVG outlines are NOT walls.
+
+Build:
+
+# real wall graph generation.
+
+==================================================
+GENERATE
+========
+
+* wall thickness
+* connected wall edges
+* room boundaries
+* structural continuity
+* corner joins
+
+==================================================
+USE IDEAS FROM
+==============
+
+https://github.com/NoteCAD/NoteCAD
+
+==================================================
+STEP 6 — IMPLEMENT OPENINGS SYSTEM
+==================================
+
+Generate:
+
+* doors
+* windows
+* entry openings
+* circulation openings
+
+==================================================
+DOOR RULES
+==========
+
+* every room accessible
+* hallway-aware
+* no wall collision
+* logical swing direction
+
+==================================================
+WINDOW RULES
+============
+
+* external walls only
+* daylight optimization
+* ventilation logic
+
+==================================================
+STEP 7 — IMPLEMENT TYPOLOGY TEMPLATES
+=====================================
+
+The engine currently invents layouts chaotically.
+
+Create structured templates for:
+
+* 2BHK
+* 3BHK
+* duplex
+* villa
+* commercial
+* row house
+
+==================================================
+TEMPLATES DEFINE
+================
+
+* adjacency rules
+* circulation hierarchy
+* staircase position
+* zoning logic
+* vastu constraints
+
+==================================================
+IMPORTANT
+=========
+
+AI should guide constraints,
+NOT randomly invent architecture.
+
+==================================================
+STEP 8 — IMPLEMENT VASTU ENGINE
+===============================
+
+The current vastu system is fake labeling only.
+
+Build actual vastu positioning rules.
+
+==================================================
+EXAMPLES
+========
+
+* kitchen → southeast
+* puja → northeast
+* master bedroom → southwest
+* entry → east/north preference
+
+==================================================
+IMPORTANT
+=========
+
+Room coordinates must now respect:
+
+# directional logic.
+
+==================================================
+STEP 9 — IMPLEMENT EDITABLE GEOMETRY
+====================================
+
+The current SVG is static.
+
+Convert geometry into:
+
+# editable spatial graph.
+
+==================================================
+ENABLE
+======
+
+* drag room
+* resize room
+* move walls
+* regenerate openings
+* recalculate compliance
+
+==================================================
+IMPORTANT
+=========
+
+Canvas edits must dynamically update:
+
+* spatial JSON
+* compliance math
+* room graph
+* 3D geometry
+
+==================================================
+STEP 10 — REBUILD SPATIAL JSON
+==============================
+
+Current schema is too primitive.
+
+==================================================
+NEW REQUIRED STRUCTURE
+======================
+
+{
+"plot": {},
+"floors": [],
+"rooms": [],
+"walls": [],
+"doors": [],
+"windows": [],
+"stairs": [],
+"hallways": [],
+"adjacencyGraph": [],
+"circulationGraph": [],
+"compliance": {}
+}
+
+==================================================
+STEP 11 — IMPLEMENT REAL THREE.JS
+=================================
+
+The current app has:
+
+# NO REAL 3D.
+
+Install and integrate:
+https://github.com/mrdoob/three.js
+
+==================================================
+BUILD REAL 3D PIPELINE
+======================
+
+Spatial JSON
+→ wall meshes
+→ extrusion
+→ slabs
+→ openings
+→ staircase meshes
+→ roof massing
+
+==================================================
+ENABLE
+======
+
+* orbit controls
+* pan
+* zoom
+* floor switching
+* sectional isolation
+
+==================================================
+IMPORTANT
+=========
+
+DO NOT fake 3D tabs anymore.
+
+==================================================
+STEP 12 — IMPLEMENT BASIC WALKTHROUGH
+=====================================
+
+ONLY after valid geometry exists.
+
+Implement:
+
+* first-person navigation
+* room traversal
+* collision-aware movement
+
+==================================================
+DO NOT BUILD
+============
+
+* cinematic rendering
+* Unreal Engine visuals
+* photorealism
+
+YET.
+
+==================================================
+STEP 13 — CONNECT GEOMETRY TO COMPLIANCE
+========================================
+
+Current compliance uses constants.
+
+Replace with:
+
+# geometry-derived compliance.
+
+==================================================
+CALCULATE FROM REAL GEOMETRY
+============================
+
+* FAR
+* coverage
+* setbacks
+* ventilation
+* parking
+* circulation efficiency
+
+==================================================
+STEP 14 — IMPLEMENT PROJECT MEMORY
+==================================
+
+The AI currently has:
+
+# no continuity.
+
+Build persistent design memory.
+
+==================================================
+EXAMPLES
+========
+
+User:
+“Add balcony”
+
+AI:
+updates existing geometry graph.
+
+NOT:
+full regeneration.
+
+==================================================
+MEMORY MUST STORE
+=================
+
+* room graph
+* geometry
+* openings
+* constraints
+* AI conversation history
+
+==================================================
+STEP 15 — REMOVE ALL FAKE FEATURES
+==================================
+
+Delete:
+
+* fake design cards
+* fake 3D labels
+* fake AI metrics
+* hardcoded scores
+* static geometry
+
+==================================================
+IF COMPUTATION FAILS
+====================
+
+Show:
+
+* empty drafting canvas
+* generation error state
+
+NOT:
+fake plans.
+
+==================================================
+PERFORMANCE REQUIREMENTS
+========================
+
+Maintain:
+
+* efficient SVG rendering
+* optimized geometry updates
+* modular engine architecture
+* scalable spatial graph system
+
+==================================================
+FINAL EXPERIENCE TARGET
+=======================
+
+Users should finally feel:
+
+# “This software understands architecture, movement, and buildability.”
+
+NOT:
+
+# “This is arranging rectangles into SVG.”

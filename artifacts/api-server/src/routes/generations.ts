@@ -171,12 +171,36 @@ function calculateCompliance(
 // Gemini's role: parse intent, fill in anything regex can't catch.
 // Layout engine handles ALL geometry — AI never touches coordinates.
 
+interface PreviousContext {
+  rooms: Array<{ name: string; zone: string; floor: number; area: number }>;
+  plot: { width: number; depth: number; facing: string; city: string };
+  floors: number;
+}
+
 async function enrichIntentWithAI(
   prompt: string,
   city: string,
   maxFar: number,
+  previousContext?: PreviousContext | null,
 ): Promise<{ numBedrooms: number; facing: string; notes: string }> {
-  const msg = `You are an Indian architectural assistant. Parse this brief and return ONLY valid JSON (no markdown, no explanation).
+  const isRefinement = !!previousContext;
+
+  const prevSummary = previousContext
+    ? `\n\nEXISTING LAYOUT TO REFINE:\nPlot: ${previousContext.plot.width}×${previousContext.plot.depth}m, ${previousContext.floors} floor(s), ${previousContext.plot.facing}-facing\nRooms: ${previousContext.rooms.map((r) => `${r.name}(${r.area}m²)`).join(", ")}`
+    : "";
+
+  const msg = isRefinement
+    ? `You are an Indian architectural assistant refining an existing layout.${prevSummary}
+
+The user wants to modify or refine this layout. Parse the refinement and return ONLY valid JSON.
+
+IMPORTANT: In India, "3BHK" = 3 Bedrooms, "2BHK" = 2 Bedrooms, "4BHK" = 4 Bedrooms.
+
+Return exactly: {"numBedrooms":N,"facing":"north|south|east|west","notes":"one sentence max 12 words describing what changed"}
+
+Refinement request: "${prompt}"
+City: ${city}, Max FAR: ${maxFar}`
+    : `You are an Indian architectural assistant. Parse this brief and return ONLY valid JSON (no markdown, no explanation).
 
 IMPORTANT: In India, "3BHK" = 3 Bedrooms, "2BHK" = 2 Bedrooms, "4BHK" = 4 Bedrooms. BHK stands for Bedroom-Hall-Kitchen.
 
@@ -221,7 +245,7 @@ router.post("/ai/generate", async (req, res): Promise<void> => {
     return;
   }
 
-  const { prompt, city: cityOverride } = parsed.data;
+  const { prompt, city: cityOverride, previousGenerationId } = parsed.data;
   const detectedCity = cityOverride ?? extractCity(prompt);
 
   let reg = defaultRegulation();
@@ -244,11 +268,35 @@ router.post("/ai/generate", async (req, res): Promise<void> => {
   }
 
   try {
+    // 0. Load previous generation for refinement context (T005: chat continuity)
+    let previousContext: PreviousContext | null = null;
+    if (previousGenerationId) {
+      const [prevGen] = await db
+        .select().from(generationsTable)
+        .where(eq(generationsTable.id, previousGenerationId)).limit(1);
+      if (prevGen?.spatialJson) {
+        const pj = prevGen.spatialJson as { rooms?: PreviousContext["rooms"]; plot?: PreviousContext["plot"]; floors?: number };
+        previousContext = {
+          rooms:  (pj.rooms ?? []).filter((r: { zone?: string }) => r.zone !== "stair").slice(0, 20),
+          plot:   pj.plot ?? { width: 30, depth: 40, facing: "north", city: reg.city },
+          floors: pj.floors ?? 1,
+        };
+      }
+    }
+
     // 1. Extract plot geometry from prompt (regex — fast, reliable)
+    //    For refinements without explicit plot dimensions, fall back to previous plot.
     const plotInfo = extractPlotInfo(prompt);
+    if (previousContext && !prompt.match(/(\d+)\s*[xX×]\s*(\d+)/)) {
+      plotInfo.width = previousContext.plot.width;
+      plotInfo.depth = previousContext.plot.depth;
+    }
+    if (previousContext && !prompt.match(/[Gg]\s*\+\s*\d|(\d+)\s*floor/i)) {
+      plotInfo.floors = previousContext.floors;
+    }
 
     // 2. Enrich intent with AI (facing override + notes; prefer regex numBedrooms for BHK)
-    const intent = await enrichIntentWithAI(prompt, reg.city, reg.maxFar);
+    const intent = await enrichIntentWithAI(prompt, reg.city, reg.maxFar, previousContext);
     // If the prompt explicitly says "3BHK" / "2BHK" etc., trust the regex — Gemini often
     // misreads BHK counts. Only use AI number when no BHK pattern was found.
     const hasBhkInPrompt = /\d\s*[Bb][Hh][Kk]/.test(prompt);
@@ -256,7 +304,10 @@ router.post("/ai/generate", async (req, res): Promise<void> => {
       hasBhkInPrompt ? plotInfo.numBedrooms : (intent.numBedrooms ?? plotInfo.numBedrooms),
       6,
     ));
-    const facing = intent.facing ?? plotInfo.facing;
+    // Trust regex-detected facing when explicitly stated (e.g. "east-facing") — Gemini
+    // sometimes defaults to "north" even on refinements that mention a facing direction.
+    const hasExplicitFacing = /\b(north|south|east|west)[- ]facing\b/i.test(prompt);
+    const facing = hasExplicitFacing ? plotInfo.facing : (intent.facing ?? plotInfo.facing);
 
     // 3. Run deterministic layout engine — produces architecturally correct geometry
     const layout = runLayout({
