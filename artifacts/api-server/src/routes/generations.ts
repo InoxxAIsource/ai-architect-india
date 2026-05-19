@@ -62,8 +62,17 @@ function extractPlotInfo(prompt: string): {
   width: number; depth: number; facing: string; floors: number; buildingType: string; numBedrooms: number;
 } {
   const sizeMatch = prompt.match(/(\d+)\s*[xX×]\s*(\d+)/);
-  const w = sizeMatch ? Number(sizeMatch[1]) : 30;
-  const d = sizeMatch ? Number(sizeMatch[2]) : 40;
+  let w = sizeMatch ? Number(sizeMatch[1]) : 30;
+  let d = sizeMatch ? Number(sizeMatch[2]) : 40;
+
+  // Indian residential plots are described in feet by default (30×40, 45×55, 60×80, etc.)
+  // Only treat as meters when explicitly marked (e.g. "12x18 m", "15 meter", "15mt").
+  const hasMeters = /\d+\s*(?:m\b|mt\b|meter|metre)/i.test(prompt);
+  const FEET_TO_M = 0.3048;
+  if (!hasMeters) {
+    w = Math.round(w * FEET_TO_M * 100) / 100;
+    d = Math.round(d * FEET_TO_M * 100) / 100;
+  }
 
   const facings = ["north", "south", "east", "west"];
   const facing = facings.find((f) => prompt.toLowerCase().includes(f + "-facing") || prompt.toLowerCase().includes(f + " facing")) ?? "north";
@@ -100,8 +109,8 @@ function calculateCompliance(
 ): ComplianceReport {
   const plotArea = spatial.plot.width * spatial.plot.depth;
 
-  // Ground footprint = sum of all ground floor rooms except porch and stair
-  const gfRooms = spatial.rooms.filter((r) => r.floor === 1 && r.zone !== "porch" && r.zone !== "stair");
+  // Ground footprint = sum of all ground floor rooms except porch, parking, and stair
+  const gfRooms = spatial.rooms.filter((r) => r.floor === 1 && r.zone !== "porch" && r.zone !== "parking" && r.zone !== "stair");
   const groundFootprint = gfRooms.reduce((a, r) => a + r.width * r.height, 0);
 
   const farUtilized = Number((spatial.total_built_area / plotArea).toFixed(2));
@@ -309,13 +318,32 @@ router.post("/ai/generate", async (req, res): Promise<void> => {
     const hasExplicitFacing = /\b(north|south|east|west)[- ]facing\b/i.test(prompt);
     const facing = hasExplicitFacing ? plotInfo.facing : (intent.facing ?? plotInfo.facing);
 
-    // 3. Run deterministic layout engine — produces architecturally correct geometry
+    // 3. Compute plot-size-aware setbacks (Indian DCPR logic)
+    //    Small residential plots have smaller mandatory setbacks than the DB regulation max.
+    const plotAreaM2 = plotInfo.width * plotInfo.depth;
+    const actualSetbackFront = plotAreaM2 < 300
+      ? Math.min(reg.minSetbackFront, 1.5)
+      : plotAreaM2 < 600
+        ? Math.min(reg.minSetbackFront, 3.0)
+        : reg.minSetbackFront;
+    const actualSetbackSide = plotAreaM2 < 300
+      ? Math.min(reg.minSetbackSide, 0.9)
+      : plotAreaM2 < 600
+        ? Math.min(reg.minSetbackSide, 1.5)
+        : reg.minSetbackSide;
+    const actualSetbackRear = plotAreaM2 < 300
+      ? Math.min(reg.minSetbackRear, 1.5)
+      : plotAreaM2 < 600
+        ? Math.min(reg.minSetbackRear, 1.5)
+        : reg.minSetbackRear;
+
+    // 4. Run deterministic layout engine — produces architecturally correct geometry
     const layout = runLayout({
       plotW:         plotInfo.width,
       plotD:         plotInfo.depth,
-      setbackFront:  reg.minSetbackFront,
-      setbackRear:   reg.minSetbackRear,
-      setbackSide:   reg.minSetbackSide,
+      setbackFront:  actualSetbackFront,
+      setbackRear:   actualSetbackRear,
+      setbackSide:   actualSetbackSide,
       floors:        plotInfo.floors,
       buildingType:  plotInfo.buildingType,
       numBedrooms,
@@ -336,10 +364,10 @@ router.post("/ai/generate", async (req, res): Promise<void> => {
         city:   reg.city,
       },
       setbacks: {
-        front:      reg.minSetbackFront,
-        rear:       reg.minSetbackRear,
-        side_left:  reg.minSetbackSide,
-        side_right: reg.minSetbackSide,
+        front:      actualSetbackFront,
+        rear:       actualSetbackRear,
+        side_left:  actualSetbackSide,
+        side_right: actualSetbackSide,
       },
       floors:          plotInfo.floors,
       building_type:   plotInfo.buildingType,

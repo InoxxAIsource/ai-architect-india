@@ -1,0 +1,509 @@
+# AI Architect India — PHASE 5 MASTER PROMPT
+
+# REAL Architectural Composition Engine
+
+IMPORTANT:
+The current engine still behaves like:
+
+Prompt
+→ room packing
+→ SVG rectangles
+
+This phase must transform the platform into:
+
+# REAL architectural planning software.
+
+==================================================
+PRIMARY OBJECTIVE
+=================
+
+Build:
+
+# architect-grade spatial composition.
+
+The generated plans must now feel:
+
+* navigable
+* balanced
+* hierarchical
+* spatially intelligent
+* compositionally believable
+
+NOT:
+
+* packed rectangles
+* random strips
+* zoning diagrams
+
+==================================================
+MOST IMPORTANT RULE
+===================
+
+STOP optimizing:
+
+# “fit rooms into area”
+
+START optimizing:
+
+# “design navigable architecture”
+
+==================================================
+CURRENT ENGINE PROBLEMS
+=======================
+
+Current issues:
+
+* no circulation hierarchy
+* no footprint composition
+* no real duplex logic
+* no architectural rhythm
+* no centralized staircase logic
+* rooms compressed into strips
+* dead empty plot space
+* poor proportional balance
+* no façade thinking
+* no meaningful room transitions
+
+These MUST be fixed.
+
+==================================================
+NEW CORE ARCHITECTURE
+=====================
+
+The engine must now work like:
+
+Prompt
+→ Typology Selection
+→ Architectural Template
+→ Adjacency Graph
+→ Circulation Spine
+→ Staircase Core
+→ Footprint Composition
+→ Room Placement
+→ Wall Graph
+→ Openings
+→ SVG Drafting
+→ 3D Extrusion
+
+==================================================
+STEP 1 — IMPLEMENT FOOTPRINT COMPOSITION ENGINE
+===============================================
+
+THIS IS NOW THE MOST IMPORTANT SYSTEM.
+
+The engine must understand:
+
+# architectural composition.
+
+==================================================
+GOALS
+=====
+
+* balanced footprint
+* proportional room sizing
+* realistic massing
+* centered planning
+* efficient land usage
+* open-space logic
+* façade-aware organization
+
+==================================================
+IMPORTANT
+=========
+
+Stop placing all rooms:
+
+* top-left
+* sequentially
+* in strips
+
+The building footprint must:
+
+# occupy the plot intentionally.
+
+==================================================
+EXAMPLE
+=======
+
+For:
+45x55 north-facing duplex
+
+The engine should naturally create:
+
+GROUND FLOOR:
+
+* foyer
+* living
+* dining
+* kitchen
+* utility
+* guest room/study
+* powder toilet
+* staircase core
+* parking
+
+FIRST FLOOR:
+
+* master suite
+* bedrooms
+* family lounge
+* balconies
+* attached baths
+
+==================================================
+STEP 2 — IMPLEMENT CENTRAL CIRCULATION SPINE
+============================================
+
+Architecture is:
+
+# movement through space.
+
+Generate:
+
+* central hallway
+* room access spine
+* movement hierarchy
+* public/private transitions
+
+==================================================
+IMPORTANT
+=========
+
+Every room must:
+
+* connect logically
+* feel reachable
+* support privacy hierarchy
+
+==================================================
+EXAMPLE FLOW
+============
+
+Entry
+→ foyer
+→ living
+→ hallway
+→ bedrooms
+
+Dining
+→ kitchen
+
+Staircase
+→ central circulation
+
+==================================================
+STEP 3 — IMPLEMENT TRUE DUPLEX LOGIC
+====================================
+
+Current duplex generation is fake.
+
+Implement:
+
+# vertical spatial intelligence.
+
+==================================================
+REQUIREMENTS
+============
+
+* staircase-centered planning
+* floor relationship logic
+* stacked wet zones
+* vertical alignment
+* family lounge on upper floor
+* balcony continuity
+
+==================================================
+IMPORTANT
+=========
+
+Upper floor should NOT feel:
+
+# duplicated ground floor strips.
+
+==================================================
+STEP 4 — IMPLEMENT ROOM HIERARCHY
+=================================
+
+Not all rooms are equal.
+
+The engine must understand:
+
+* primary spaces
+* secondary spaces
+* service spaces
+* transition spaces
+
+==================================================
+EXAMPLES
+========
+
+Large:
+
+* living
+* master bedroom
+
+Medium:
+
+* bedrooms
+* dining
+
+Small:
+
+* baths
+* utility
+
+==================================================
+IMPORTANT
+=========
+
+Room sizes must feel:
+
+# architecturally proportional.
+
+==================================================
+STEP 5 — IMPLEMENT WALL + OPENINGS ENGINE
+=========================================
+
+Current outlines are primitive.
+
+Generate:
+
+* thick walls
+* proper corners
+* door objects
+* windows
+* balcony openings
+
+==================================================
+DOOR RULES
+==========
+
+* logical access
+* circulation-aware
+* no wall collision
+
+==================================================
+WINDOW RULES
+============
+
+* daylight optimization
+* cross ventilation
+* external walls only
+
+==================================================
+STEP 6 — IMPLEMENT ARCHITECTURAL RHYTHM
+=======================================
+
+The plans currently lack:
+
+# spatial rhythm.
+
+Implement:
+
+* alignment systems
+* façade balance
+* symmetry/asymmetry heuristics
+* visual axes
+* breathing spaces
+
+==================================================
+IMPORTANT
+=========
+
+The generated plan should visually feel:
+
+# designed by an architect.
+
+==================================================
+STEP 7 — IMPLEMENT OPEN SPACE LOGIC
+===================================
+
+Current engine wastes plot area.
+
+Implement:
+
+* front landscape
+* side breathing space
+* balcony logic
+* terrace logic
+* internal courts (future-ready)
+
+==================================================
+STEP 8 — IMPLEMENT REAL EDITABLE GEOMETRY
+=========================================
+
+The canvas must become:
+
+# actual design software.
+
+Enable:
+
+* move walls
+* resize rooms
+* drag openings
+* regenerate circulation
+* update compliance live
+
+==================================================
+IMPORTANT
+=========
+
+All edits must update:
+
+* spatial JSON
+* room graph
+* compliance engine
+* 3D scene
+
+==================================================
+STEP 9 — IMPLEMENT REAL THREE.JS SCENE
+======================================
+
+Current 3D is fake/nonexistent.
+
+Build:
+
+# actual architectural 3D.
+
+==================================================
+PIPELINE
+========
+
+Spatial JSON
+→ wall meshes
+→ floor slabs
+→ stair meshes
+→ openings
+→ roof massing
+→ scene graph
+
+==================================================
+ENABLE
+======
+
+* orbit controls
+* zoom
+* pan
+* floor switching
+* section cut
+* simple walkthrough
+
+==================================================
+IMPORTANT
+=========
+
+DO NOT build:
+
+* photorealism
+* Unreal Engine visuals
+
+Yet.
+
+Focus ONLY on:
+
+# spatial realism.
+
+==================================================
+STEP 10 — IMPLEMENT AI CONTINUITY
+=================================
+
+Current prompts are stateless.
+
+Build:
+
+# persistent architectural memory.
+
+==================================================
+EXAMPLES
+========
+
+User:
+“Move kitchen to southeast”
+
+AI:
+updates existing geometry.
+
+NOT:
+full regeneration.
+
+==================================================
+STORE
+=====
+
+* room graph
+* geometry state
+* circulation
+* constraints
+* conversation history
+
+==================================================
+STEP 11 — IMPLEMENT REAL COMPLIANCE LINKING
+===========================================
+
+Geometry must affect:
+
+* FAR
+* setbacks
+* ventilation
+* coverage
+* parking
+
+ALL calculations must derive from:
+
+# actual generated geometry.
+
+==================================================
+STEP 12 — REMOVE ALL REMAINING MOCKS
+====================================
+
+Delete:
+
+* fake metrics
+* fake 3D
+* placeholder geometry
+* hardcoded room logic
+* simulated design cards
+
+==================================================
+IF ENGINE FAILS
+===============
+
+Show:
+
+* empty drafting canvas
+* generation error
+* invalid-layout warning
+
+NOT:
+fake plans.
+
+==================================================
+MOST IMPORTANT PRIORITY
+=======================
+
+Priority order:
+
+1. footprint composition
+2. circulation spine
+3. staircase-centered planning
+4. room hierarchy
+5. wall/openings
+6. editable geometry
+7. real 3D
+8. walkthrough
+
+==================================================
+FINAL EXPERIENCE TARGET
+=======================
+
+When users enter:
+
+“45x55 north-facing 3BHK G+1 duplex in Mumbai”
+
+the result should feel like:
+
+# believable architecture.
+
+NOT:
+
+# procedural room packing.

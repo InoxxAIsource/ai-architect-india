@@ -8,7 +8,7 @@ import { ThreeViewer } from "@/components/ThreeViewer";
 
 // ─── Types (mirrors layout-engine.ts) ────────────────────────────────────────
 
-type RoomZone = "porch" | "public" | "service" | "private" | "stair" | "corridor";
+type RoomZone = "porch" | "parking" | "public" | "service" | "private" | "stair" | "corridor";
 
 interface LayoutRoom {
   type: string; name: string;
@@ -79,6 +79,7 @@ interface ComplianceReport {
 
 const ZONE_STYLE: Record<RoomZone, { fill: string; fillOpacity: number; label: string }> = {
   porch:    { fill: "#f59e0b", fillOpacity: 0.10, label: "ENTRY"   },
+  parking:  { fill: "#6b7280", fillOpacity: 0.14, label: "PARKING" },
   public:   { fill: "#f59e0b", fillOpacity: 0.06, label: "PUBLIC"  },
   service:  { fill: "#22d3ee", fillOpacity: 0.06, label: "SERVICE" },
   private:  { fill: "#4ade80", fillOpacity: 0.06, label: "PRIVATE" },
@@ -255,6 +256,7 @@ function FurnitureSymbol({ room, px, py }: {
     case "kitchen":        return <KitchenSymbol x={rx} y={ry} w={rw} h={rh} />;
     case "bathroom":
     case "ensuite_bath":   return <BathSymbol    x={rx} y={ry} w={rw} h={rh} />;
+    case "parking":
     case "garage":         return <CarSymbol     x={rx} y={ry} w={rw} h={rh} />;
     default:               return null;
   }
@@ -420,28 +422,32 @@ function FloorPlan({ floor, spatialJson, ox, oy, planW, planH, showDoors }: {
         stroke="#f59e0b" strokeWidth={0.6} opacity={0.5} />
       <line x1={ox}                  y1={oy + sh(plot.depth) + 4} x2={ox}                  y2={oy + sh(plot.depth) + 10} stroke="#f59e0b" strokeWidth={0.6} opacity={0.5} />
       <line x1={ox + sw(plot.width)} y1={oy + sh(plot.depth) + 4} x2={ox + sw(plot.width)} y2={oy + sh(plot.depth) + 10} stroke="#f59e0b" strokeWidth={0.6} opacity={0.5} />
-      <text x={ox + sw(plot.width) / 2} y={oy + sh(plot.depth) + 18} textAnchor="middle"
-        fill="#f59e0b" fontSize="8" fontFamily="Space Mono, monospace" opacity={0.65}>
-        {plot.width}m × {plot.depth}m
+      <text x={ox + sw(plot.width) / 2} y={oy + sh(plot.depth) + 16} textAnchor="middle"
+        fill="#f59e0b" fontSize="7.5" fontFamily="Space Mono, monospace" opacity={0.72}>
+        {plot.width.toFixed(2)}m × {plot.depth.toFixed(2)}m
+      </text>
+      <text x={ox + sw(plot.width) / 2} y={oy + sh(plot.depth) + 25} textAnchor="middle"
+        fill="#f59e0b" fontSize="6" fontFamily="Space Mono, monospace" opacity={0.40}>
+        ({Math.round(plot.width / 0.3048)}' × {Math.round(plot.depth / 0.3048)}')
       </text>
 
       {/* Dimension — right depth */}
       <line x1={ox + sw(plot.width) + 7} y1={oy} x2={ox + sw(plot.width) + 7} y2={oy + sh(plot.depth)}
         stroke="#f59e0b" strokeWidth={0.6} opacity={0.5} />
       <text x={ox + sw(plot.width) + 22} y={oy + sh(plot.depth) / 2} textAnchor="middle"
-        fill="#f59e0b" fontSize="8" fontFamily="Space Mono, monospace" opacity={0.6}
+        fill="#f59e0b" fontSize="7.5" fontFamily="Space Mono, monospace" opacity={0.6}
         transform={`rotate(90 ${ox + sw(plot.width) + 22} ${oy + sh(plot.depth) / 2})`}>
-        {plot.depth}'-0"
+        {plot.depth.toFixed(2)}m ({Math.round(plot.depth / 0.3048)}')
       </text>
 
-      {/* Setback labels */}
+      {/* Setback labels — north-facing: road at top = FRONT at top, REAR at bottom */}
       <text x={ox + sw(plot.width) / 2} y={oy - 3} textAnchor="middle"
         fill="#f59e0b" fontSize="6" fontFamily="Space Mono, monospace" opacity={0.40}>
-        REAR SETBACK {setbacks.rear}m
+        FRONT SETBACK {setbacks.front}m ← ROAD
       </text>
       <text x={ox + sw(plot.width) / 2} y={oy + sh(plot.depth) + 4} textAnchor="middle"
         fill="#f59e0b" fontSize="6" fontFamily="Space Mono, monospace" opacity={0.40}>
-        FRONT SETBACK {setbacks.front}m
+        REAR SETBACK {setbacks.rear}m
       </text>
     </g>
   );
