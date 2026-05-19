@@ -83,14 +83,16 @@ function extractPlotInfo(prompt: string): {
   };
   const floorsGPlus    = prompt.match(/[Gg]\s*\+\s*(\d)/);
   const floorsDigitNum = prompt.match(/(\d+)\s*(?:floor|storey|story|level)s?/i);
-  const floorsWordMatch = prompt.match(/\b(one|single|two|double|duplex|three|triple|four|five)\b[\s-]*(?:floor|storey|story|level)?s?\b/i);
+  // Require an explicit floor/storey/story/level keyword so "two bedrooms" never
+  // accidentally gets parsed as 2 floors. "duplex" alone is caught by the fallback.
+  const floorsWordMatch = prompt.match(/\b(one|single|two|double|three|triple|four|five)\b\s+(?:floor|storey|story|level)s?\b/i);
   const floors = floorsGPlus
     ? Number(floorsGPlus[1]) + 1
     : floorsDigitNum
       ? Math.max(1, Math.min(Number(floorsDigitNum[1]), 5))
       : floorsWordMatch
         ? (WORD_NUM[floorsWordMatch[1].toLowerCase()] ?? 1)
-        : /\bduplex\b/i.test(prompt) ? 2 : 1;
+        : /\bduplex\b|G\s*\+\s*1|G\s*\+\s*2/i.test(prompt) ? (/G\s*\+\s*2/i.test(prompt) ? 3 : 2) : 1;
 
   const types = ["villa", "duplex", "commercial", "apartment", "residential"];
   const buildingType = types.find((t) => prompt.toLowerCase().includes(t)) ?? "residential";

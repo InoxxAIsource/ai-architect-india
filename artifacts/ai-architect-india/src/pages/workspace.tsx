@@ -648,8 +648,6 @@ function FloorPlan({ floor, spatialJson, ox, oy, planW, planH, showDoors, editRo
         {ftPlotD}&#39;-0&#34; ({plot.depth.toFixed(1)}m)
       </text>
 
-      {/* ── North arrow — outside plot top-right ── */}
-      <NorthArrow x={ox + sw(plot.width) + 18} y={oy + 30} size={20} />
     </g>
   );
 }
@@ -798,27 +796,29 @@ function BlueprintCanvas({ spatialJson, active, error, editMode = false, onRoomS
     );
   }
 
-  // ── Scale computation ────────────────────────────────────────────────────────
+  // ── Scale computation — N floors rendered side-by-side ──────────────────────
   const { plot } = spatialJson;
   const totalFloors = spatialJson.floors ?? 1;
-  const SHOW_BOTH   = totalFloors >= 2;
+  const N = totalFloors;
 
-  const PAD     = 44;
-  const SVG_H   = 520;
-  const SVG_W   = SHOW_BOTH ? 960 : 620;
-  const TITLE_H = 24;
-  const BOT_H   = 26;
-  const AVAIL_H = SVG_H - PAD - TITLE_H - BOT_H - 10;
-  const AVAIL_W = SHOW_BOTH ? (SVG_W / 2 - PAD * 1.4) : (SVG_W - PAD * 2 - 24);
+  const PAD     = 40;
+  const SVG_H   = 540;
+  // SVG width grows with floor count: 1→640, 2→980, 3→1380
+  const SVG_W   = N === 1 ? 640 : N === 2 ? 980 : Math.min(1380, 380 + N * 330);
+  const TITLE_H = 22;
+  const BOT_H   = 28;
+  const AVAIL_H = SVG_H - PAD - TITLE_H - BOT_H - 30;
+  // Each floor gets its own column; gutter between columns
+  const COL_W   = SVG_W / N;
+  const AVAIL_W = COL_W - (N === 1 ? PAD * 2.2 : PAD * 1.5);
 
   const aspect = plot.width / plot.depth;
   const planW  = Math.min(AVAIL_W, AVAIL_H * aspect);
   const planH  = planW / aspect;
 
-  const GF_OX = PAD + (AVAIL_W - planW) / 2;
-  const GF_OY = PAD + TITLE_H;
-  const F1_OX = SHOW_BOTH ? SVG_W / 2 + PAD * 0.4 + (AVAIL_W - planW) / 2 : GF_OX;
-  const F1_OY = GF_OY;
+  // Compute ox for floor f (1-indexed), centred inside its column
+  const floorOX = (f: number) => (f - 1) * COL_W + (COL_W - planW) / 2;
+  const GF_OY   = PAD + TITLE_H;
 
   scaleRef.current = { scX: planW / plot.width, scY: planH / plot.depth };
 
@@ -877,34 +877,29 @@ function BlueprintCanvas({ spatialJson, active, error, editMode = false, onRoomS
           <rect width={SVG_W} height={SVG_H} fill="#f5f3ef" />
           <rect width={SVG_W} height={SVG_H} fill="url(#fp-dots)" />
 
-          {/* Ground floor */}
-          <FloorPlan floor={1} spatialJson={spatialJson}
-            ox={GF_OX} oy={GF_OY} planW={planW} planH={planH} showDoors
-            editRooms={editRooms} selectedIdx={selectedIdx}
-            onRoomPointerDown={editMode ? handleRoomPointerDown : undefined} />
-
-          {/* Upper floor (if multi-floor) */}
-          {SHOW_BOTH && (
-            <FloorPlan floor={2} spatialJson={spatialJson}
-              ox={F1_OX} oy={F1_OY} planW={planW} planH={planH} showDoors={false}
+          {/* All floors — one column per floor, scales dynamically */}
+          {Array.from({ length: totalFloors }, (_, i) => i + 1).map((f) => (
+            <FloorPlan key={f} floor={f} spatialJson={spatialJson}
+              ox={floorOX(f)} oy={GF_OY} planW={planW} planH={planH}
+              showDoors={f === 1}
               editRooms={editRooms} selectedIdx={selectedIdx}
               onRoomPointerDown={editMode ? handleRoomPointerDown : undefined} />
-          )}
+          ))}
 
-          {/* North compass — professional style */}
-          <g transform={`translate(${SVG_W - 34}, ${GF_OY + 18})`}>
-            <circle r="16" fill="#ffffff" stroke="#1a1a1a" strokeWidth="1" />
-            <polygon points="0,-13 -4,0 0,-5 4,0" fill="#1a1a1a" />
-            <polygon points="0,13 -4,0 0,5 4,0"  fill="#cccccc" />
-            <text textAnchor="middle" y={-18} fill="#1a1a1a" fontSize="9"
-              fontFamily="Arial, sans-serif" fontWeight="bold">N</text>
+          {/* North compass — top-right corner, shown once */}
+          <g transform={`translate(${SVG_W - 28}, ${GF_OY + 22})`}>
+            <circle r="18" fill="#ffffff" stroke="#c8c4bc" strokeWidth="0.8" opacity={0.92} />
+            <polygon points="0,-14 -4.5,0 0,-6 4.5,0" fill="#1a1a1a" />
+            <polygon points="0,14 -4.5,0 0,6 4.5,0"   fill="#cccccc" />
+            <text textAnchor="middle" y={-20} fill="#1a1a1a" fontSize="8.5"
+              fontFamily="Arial, sans-serif" fontWeight="bold" letterSpacing="0.5">N</text>
           </g>
 
-          {/* Adjacency badge */}
+          {/* Badge: adjacencies + windows */}
           {(spatialJson.adjacencyGraph?.length ?? 0) > 0 && (
             <text x={SVG_W - 6} y={SVG_H - 4} textAnchor="end"
-              fill="#666" fontSize="6.5" fontFamily="Arial, sans-serif">
-              {spatialJson.adjacencyGraph.length} adjacencies · {(spatialJson.windows ?? []).length} windows
+              fill="#aaa" fontSize="6" fontFamily="Arial, sans-serif">
+              {spatialJson.adjacencyGraph.length} adj · {(spatialJson.windows ?? []).length} win · {totalFloors > 1 ? `G+${totalFloors - 1}` : "G"}
             </text>
           )}
 

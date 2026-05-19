@@ -1,0 +1,532 @@
+# AI Architect India — ROOT ENGINE REWRITE PROMPT
+
+# HARD RESET OF GENERATION LOGIC
+
+IMPORTANT:
+STOP patching the current layout engine.
+
+The current engine is fundamentally flawed because it still works as:
+
+# room-packing software.
+
+We must completely rewrite the architecture generation pipeline from root.
+
+==================================================
+PRIMARY OBJECTIVE
+=================
+
+Transform the engine from:
+
+Prompt
+→ rectangle packing
+→ SVG
+
+into:
+
+Prompt
+→ legal buildable envelope
+→ architectural massing
+→ circulation graph
+→ spatial hierarchy
+→ room topology
+→ editable geometry
+→ CAD drafting
+→ 3D architecture
+
+==================================================
+MOST IMPORTANT RULE
+===================
+
+DO NOT generate rooms first.
+
+FIRST generate:
+
+# legal architectural footprint.
+
+==================================================
+CURRENT ENGINE PROBLEMS
+=======================
+
+The current system:
+
+* packs rooms mechanically
+* generates illegal layouts
+* ignores setbacks during planning
+* creates fake circulation
+* compresses rooms unnaturally
+* leaves dead plot areas
+* inserts staircase randomly
+* creates unrealistic duplexes
+* uses strip-based planning
+* produces procedural-looking architecture
+
+THIS ENTIRE APPROACH MUST BE REMOVED.
+
+==================================================
+NEW GENERATION PIPELINE
+=======================
+
+The new engine MUST follow this exact sequence:
+
+---
+
+## STEP 1 — PARSE REQUIREMENTS
+
+Extract:
+
+* plot size
+* orientation
+* city
+* floors
+* building type
+* style
+* room requirements
+* parking
+* vastu
+* special requirements
+
+Convert into:
+
+# structured architectural JSON
+
+==================================================
+STEP 2 — LOAD CITY BYLAWS FIRST
+===============================
+
+THIS IS CRITICAL.
+
+Before generating ANY geometry:
+
+load:
+
+* FAR
+* setbacks
+* height limits
+* parking rules
+* ground coverage
+* road width requirements
+* zoning constraints
+
+==================================================
+STEP 3 — CALCULATE LEGAL BUILDABLE ENVELOPE
+===========================================
+
+Generate:
+
+# actual legal footprint.
+
+Compute:
+
+* front setback
+* rear setback
+* side setbacks
+* max coverage
+* permissible floors
+* max height
+
+The engine MUST generate ONLY INSIDE this envelope.
+
+==================================================
+IMPORTANT
+=========
+
+DO NOT:
+generate illegal layouts first.
+
+The engine must NEVER knowingly produce:
+
+* setback violations
+* FAR violations
+* coverage violations
+
+==================================================
+STEP 4 — GENERATE ARCHITECTURAL MASSING
+=======================================
+
+THIS IS THE MOST IMPORTANT NEW ENGINE.
+
+Generate:
+
+# believable building massing.
+
+The engine must:
+
+* distribute built mass intelligently
+* preserve open breathing spaces
+* create balanced footprint composition
+* avoid dead empty plot areas
+* create realistic frontage
+
+==================================================
+MASSING RULES
+=============
+
+Examples:
+
+Duplex:
+
+* centered staircase core
+* front public zone
+* rear private zone
+* terrace/balcony hierarchy
+* open-space continuity
+
+Villa:
+
+* entry sequence
+* landscape pockets
+* visual symmetry/asymmetry
+* luxury circulation
+
+Commercial:
+
+* central circulation
+* parking-first logic
+* service core
+* lift/stair zoning
+
+==================================================
+IMPORTANT
+=========
+
+The building footprint should feel:
+
+# architect-composed.
+
+NOT:
+
+# mathematically packed.
+
+==================================================
+STEP 5 — CREATE ROOM ADJACENCY GRAPH
+====================================
+
+Generate:
+
+# topology graph BEFORE geometry.
+
+Example:
+
+Living ↔ Dining
+Dining ↔ Kitchen
+Hall ↔ Bedrooms
+Stair ↔ All Floors
+Kitchen ↔ Utility
+
+==================================================
+STEP 6 — GENERATE REAL CIRCULATION
+==================================
+
+The engine MUST generate:
+
+* hallways
+* movement paths
+* privacy transitions
+* staircase access
+* vertical connectivity
+
+==================================================
+IMPORTANT
+=========
+
+Rooms must NOT connect randomly.
+
+Movement through the house should feel:
+
+# natural and premium.
+
+==================================================
+STEP 7 — PLACE STAIRCASE FIRST
+==============================
+
+The staircase is:
+
+# the organizing spine.
+
+DO NOT insert stairs later.
+
+The stair core should:
+
+* organize circulation
+* define floor relationship
+* anchor duplex composition
+
+==================================================
+STEP 8 — ROOM PLACEMENT ENGINE
+==============================
+
+NOW place rooms.
+
+NOT before.
+
+==================================================
+PLACEMENT RULES
+===============
+
+Public:
+
+* foyer
+* living
+* dining
+
+Near entry.
+
+Service:
+
+* kitchen
+* utility
+* powder
+
+Near dining.
+
+Private:
+
+* bedrooms
+* baths
+
+Away from public zones.
+
+==================================================
+ROOM HIERARCHY
+==============
+
+Primary rooms:
+
+* larger
+* better light
+* stronger positioning
+
+Secondary rooms:
+
+* optimized around circulation
+
+==================================================
+IMPORTANT
+=========
+
+STOP making every room:
+
+* equal sized
+* strip aligned
+* mechanically partitioned
+
+==================================================
+STEP 9 — WALL GRAPH ENGINE
+==========================
+
+Generate:
+
+* real walls
+* wall thickness
+* structural continuity
+* external/internal hierarchy
+
+NOT:
+simple SVG outlines.
+
+==================================================
+STEP 10 — OPENINGS ENGINE
+=========================
+
+Generate:
+
+* doors
+* windows
+* balcony openings
+* ventilation logic
+
+==================================================
+WINDOW RULES
+============
+
+Windows must:
+
+* align to external walls
+* support cross ventilation
+* support daylight
+
+==================================================
+STEP 11 — FURNITURE INTELLIGENCE
+================================
+
+Generate:
+
+* beds
+* sofas
+* dining
+* wardrobes
+* kitchen modules
+* toilets
+
+Furniture must:
+
+* fit realistically
+* maintain circulation clearance
+* scale correctly
+
+==================================================
+STEP 12 — CAD DRAFTING ENGINE
+=============================
+
+Generate:
+
+# professional architectural drawings.
+
+NOT:
+glowing SVG graphics.
+
+==================================================
+STYLE RULES
+===========
+
+Use:
+
+* white drafting canvas
+* thin CAD lines
+* muted fills
+* realistic annotations
+* drafting hierarchy
+
+REMOVE:
+
+* neon
+* glow
+* HUD styling
+* cyberpunk effects
+
+==================================================
+STEP 13 — REAL THREE.JS MASSING
+===============================
+
+3D generation must:
+
+# derive from actual geometry.
+
+Generate:
+
+* slabs
+* walls
+* openings
+* balconies
+* stair volumes
+* roof masses
+
+==================================================
+IMPORTANT
+=========
+
+3D must feel:
+
+# architectural.
+
+NOT:
+
+# extruded SVG.
+
+==================================================
+STEP 14 — LIVE CONSTRAINT VALIDATION
+====================================
+
+Compliance must happen:
+
+# DURING generation.
+
+NOT after.
+
+As geometry changes:
+update:
+
+* FAR
+* setbacks
+* coverage
+* ventilation
+* parking
+
+LIVE.
+
+==================================================
+STEP 15 — AI CONTINUITY ENGINE
+==============================
+
+AI refinements must:
+
+* modify existing geometry
+* preserve topology
+* preserve circulation
+* preserve structure
+
+DO NOT fully regenerate.
+
+==================================================
+EXAMPLE
+=======
+
+User:
+“Add balcony”
+
+AI:
+
+* updates façade
+* modifies wall graph
+* recalculates coverage
+* updates 3D
+* preserves plan structure
+
+==================================================
+CRITICAL ENGINE RULES
+=====================
+
+NEVER:
+
+* leave dead empty plot space
+* compress all rooms into one edge
+* randomly insert staircase
+* create fake hallways
+* violate setbacks knowingly
+* create impossible room circulation
+
+==================================================
+THE ENGINE SHOULD OPTIMIZE FOR:
+===============================
+
+* architectural composition
+* livability
+* circulation quality
+* legal buildability
+* spatial hierarchy
+* façade realism
+* daylight
+* ventilation
+* editability
+
+NOT:
+
+# maximum room fitting.
+
+==================================================
+NEW WORKSPACE PHILOSOPHY
+========================
+
+The app is NOT:
+
+# AI image generation software.
+
+The app IS:
+
+# AI-native computational architecture platform.
+
+==================================================
+FINAL EXPERIENCE TARGET
+=======================
+
+When users enter:
+
+“60x80 south-facing G+2 4BHK in Mumbai with parking and modern minimal style”
+
+the output should feel like:
+
+# believable premium architecture.
+
+NOT:
+
+# procedural room packing with violations.
