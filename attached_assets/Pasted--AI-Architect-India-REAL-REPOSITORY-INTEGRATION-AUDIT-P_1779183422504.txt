@@ -1,0 +1,260 @@
+# AI Architect India — REAL REPOSITORY INTEGRATION AUDIT
+
+Perform a DEEP implementation audit of the current architecture engine.
+
+IMPORTANT:
+I need to verify whether the platform is ACTUALLY using the integrated repositories or merely simulating outputs with custom SVG generation.
+
+DO NOT give generic summaries.
+
+I need:
+
+# concrete implementation evidence.
+
+==================================================
+VERIFY ACTUAL REPOSITORY USAGE
+==============================
+
+Audit whether these repositories are TRULY integrated and actively used in runtime logic:
+
+1. https://github.com/amitukind/architect3d
+2. https://github.com/aalavandhaann/blueprint-js
+3. https://github.com/mrdoob/three.js
+4. https://github.com/ThatOpen/web-ifc-viewer
+5. https://github.com/wojtryb/Procedural-Building-Generator
+6. https://github.com/apache/incubator-kie-optaplanner
+7. https://github.com/NoteCAD/NoteCAD
+8. https://github.com/microsoft/RulesEngine
+
+==================================================
+IMPORTANT
+=========
+
+DO NOT answer conceptually.
+
+Provide:
+
+# actual code-level verification.
+
+==================================================
+FOR EACH REPOSITORY VERIFY
+==========================
+
+1. Is it installed?
+2. Is it imported anywhere?
+3. Which files use it?
+4. Is it actively used at runtime?
+5. Which functions/classes are called?
+6. Is it connected to generation logic?
+7. Is it connected to geometry rendering?
+8. Is it only referenced cosmetically?
+9. Is it partially integrated?
+10. Is it completely unused?
+
+==================================================
+OUTPUT FORMAT
+=============
+
+For EACH repo provide:
+
+* installation status
+* imported files
+* runtime usage
+* actual connected features
+* missing integration layers
+* fake/simulated usage warnings
+
+==================================================
+CRITICAL AUDIT QUESTIONS
+========================
+
+==================================================
+architect3d
+===========
+
+Verify whether:
+
+* wall graph logic exists
+* editable geometry exists
+* 2D/3D synchronization exists
+* room editing exists
+
+OR:
+is the app merely rendering custom SVG rectangles?
+
+==================================================
+Three.js
+========
+
+Verify whether:
+
+* Three.js scene exists
+* meshes are generated
+* extrusion pipeline exists
+* orbit controls exist
+* lighting exists
+
+OR:
+is 3D completely absent?
+
+==================================================
+OptaPlanner
+===========
+
+Verify whether:
+
+* constraint solving runs
+* room optimization exists
+* adjacency scoring exists
+* layout optimization exists
+
+OR:
+is room placement still sequential/manual?
+
+==================================================
+NoteCAD
+=======
+
+Verify whether:
+
+* geometric constraints exist
+* snapping exists
+* wall alignment exists
+* parallel edge logic exists
+
+OR:
+is SVG generation primitive?
+
+==================================================
+Microsoft RulesEngine
+=====================
+
+Verify whether:
+
+* rules execute dynamically
+* FAR calculations are real
+* setbacks derive from DB
+* compliance engine is real
+
+OR:
+are values hardcoded?
+
+==================================================
+Procedural-Building-Generator
+=============================
+
+Verify whether:
+
+* procedural subdivision exists
+* adjacency graphs exist
+* recursive layout logic exists
+
+OR:
+is it not integrated at all?
+
+==================================================
+web-ifc-viewer
+==============
+
+Verify whether:
+
+* IFC loading exists
+* BIM structures exist
+* 3D viewer exists
+
+OR:
+is this repo completely unused?
+
+==================================================
+IMPORTANT
+=========
+
+I want:
+
+# brutally honest engineering truth.
+
+If the system is still:
+
+Prompt
+→ keyword parsing
+→ SVG rectangle generation
+
+then explicitly say so.
+
+==================================================
+GEOMETRY ENGINE AUDIT
+=====================
+
+Verify whether the current engine has REAL:
+
+* adjacency graphs
+* circulation graphs
+* staircase logic
+* wall systems
+* openings
+* editable geometry
+* floor stacking
+* spatial constraints
+
+OR whether layouts are still:
+
+# primitive room packing.
+
+==================================================
+SHOW REAL PIPELINE
+==================
+
+Print the ACTUAL current generation pipeline.
+
+Example:
+
+Prompt
+→ parser
+→ room array
+→ SVG rectangles
+
+OR:
+
+Prompt
+→ LLM
+→ adjacency graph
+→ optimization engine
+→ wall synthesis
+→ mesh generation
+
+==================================================
+IMPORTANT
+=========
+
+Do NOT describe intended architecture.
+
+Describe ONLY:
+
+# implemented architecture.
+
+==================================================
+FINAL REPORT
+============
+
+Return:
+
+1. Truly integrated repos
+2. Superficially integrated repos
+3. Completely unused repos
+4. Fake/simulated systems
+5. Real computational systems
+6. Missing engine layers
+7. Biggest technical bottleneck
+8. Exact next implementation priority
+
+==================================================
+MOST IMPORTANT
+==============
+
+I need to know whether this platform is:
+
+# “real computational architecture software”
+
+OR still:
+
+# “text-to-SVG room generator.”
