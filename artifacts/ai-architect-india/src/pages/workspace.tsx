@@ -19,6 +19,7 @@ interface LayoutRoom {
 interface WallSegment {
   x1: number; y1: number; x2: number; y2: number;
   type: "external" | "internal";
+  floor: number;
 }
 
 interface Staircase {
@@ -48,6 +49,7 @@ interface CirculationNode {
 interface SpatialJson {
   plot: { width: number; depth: number; area: number; facing: string; city: string };
   rooms: LayoutRoom[];
+  hallways?: LayoutRoom[];
   walls: WallSegment[];
   stairs: Staircase[];
   doors: DoorSwing[];
@@ -75,16 +77,16 @@ interface ComplianceReport {
   city: string; zoning: string; recommendations: string[];
 }
 
-// ─── Zone palette — light-background architectural style ──────────────────────
+// ─── Zone palette — pure architectural white (Maket style) ───────────────────
 
 const ZONE_STYLE: Record<RoomZone, { fill: string; fillOpacity: number; label: string }> = {
-  porch:    { fill: "#fef3c7", fillOpacity: 0.90, label: "ENTRY"   },
-  parking:  { fill: "#d1d5db", fillOpacity: 0.85, label: "PARKING" },
-  public:   { fill: "#fff8e1", fillOpacity: 0.92, label: "PUBLIC"  },
-  service:  { fill: "#e0f2f1", fillOpacity: 0.88, label: "SERVICE" },
-  private:  { fill: "#e3f2fd", fillOpacity: 0.88, label: "PRIVATE" },
-  stair:    { fill: "#f3e5f5", fillOpacity: 0.88, label: "STAIR"   },
-  corridor: { fill: "#eeeeee", fillOpacity: 0.85, label: "CIRC."   },
+  porch:    { fill: "#ffffff", fillOpacity: 1.0, label: "ENTRY"   },
+  parking:  { fill: "#f0f0f0", fillOpacity: 1.0, label: "PARKING" },
+  public:   { fill: "#ffffff", fillOpacity: 1.0, label: "PUBLIC"  },
+  service:  { fill: "#fafafa", fillOpacity: 1.0, label: "SERVICE" },
+  private:  { fill: "#ffffff", fillOpacity: 1.0, label: "PRIVATE" },
+  stair:    { fill: "#ececec", fillOpacity: 1.0, label: "STAIR"   },
+  corridor: { fill: "#f5f5f5", fillOpacity: 1.0, label: "CIRC."   },
 };
 
 // ─── AI compute log ───────────────────────────────────────────────────────────
@@ -134,18 +136,19 @@ function AiComputeLog({ running }: { running: boolean }) {
 
 function BedSymbol({ x, y, w, h }: { x: number; y: number; w: number; h: number }) {
   const pH   = Math.min(h * 0.30, 20);
-  const half = Math.max(4, (w - 8) / 2);
+  const half = Math.max(4, (w - 10) / 2);
   return (
     <g>
-      <rect x={x} y={y} width={w} height={h} fill="#efebe9" stroke="#5d4037" strokeWidth={0.8} rx="1" />
-      <rect x={x + 1} y={y + 1} width={w - 2} height={pH} fill="#bcaaa4" />
+      <rect x={x} y={y} width={w} height={h} fill="white" stroke="#333" strokeWidth={0.8} />
+      <rect x={x} y={y} width={w} height={pH} fill="#e8e8e8" stroke="#333" strokeWidth={0.8} />
       {w > 18 && (
         <>
-          <rect x={x + 3}        y={y + 3} width={half} height={pH - 5} fill="#d7ccc8" rx="1" />
-          <rect x={x + 5 + half} y={y + 3} width={half} height={pH - 5} fill="#d7ccc8" rx="1" />
+          <rect x={x + 3}        y={y + 3} width={half} height={pH - 6} fill="white" stroke="#777" strokeWidth={0.5} rx="1" />
+          <rect x={x + 5 + half} y={y + 3} width={half} height={pH - 6} fill="white" stroke="#777" strokeWidth={0.5} rx="1" />
         </>
       )}
-      <rect x={x + 1} y={y + pH} width={w - 2} height={h - pH - 1} fill="#fafafa" stroke="#8d6e63" strokeWidth={0.3} />
+      <line x1={x + 2} y1={y + pH + (h - pH) * 0.3} x2={x + w - 2} y2={y + pH + (h - pH) * 0.3}
+        stroke="#ccc" strokeWidth={0.5} />
     </g>
   );
 }
@@ -155,11 +158,11 @@ function SofaSymbol({ x, y, w, h }: { x: number; y: number; w: number; h: number
   const backH = Math.min(h * 0.28, 13);
   return (
     <g>
-      <rect x={x} y={y} width={w} height={backH} fill="#90a4ae" stroke="#455a64" strokeWidth={0.7} />
-      <rect x={x}            y={y + backH} width={armW} height={h - backH} fill="#78909c" stroke="#455a64" strokeWidth={0.7} />
-      <rect x={x + w - armW} y={y + backH} width={armW} height={h - backH} fill="#78909c" stroke="#455a64" strokeWidth={0.7} />
+      <rect x={x} y={y} width={w} height={backH} fill="#e8e8e8" stroke="#333" strokeWidth={0.7} />
+      <rect x={x}            y={y + backH} width={armW} height={h - backH} fill="#e0e0e0" stroke="#333" strokeWidth={0.7} />
+      <rect x={x + w - armW} y={y + backH} width={armW} height={h - backH} fill="#e0e0e0" stroke="#333" strokeWidth={0.7} />
       <rect x={x + armW} y={y + backH + 1} width={w - armW * 2} height={h - backH - 2}
-        fill="#cfd8dc" stroke="#455a64" strokeWidth={0.5} rx="1" />
+        fill="white" stroke="#555" strokeWidth={0.5} rx="1" />
     </g>
   );
 }
@@ -180,31 +183,41 @@ function DiningSymbol({ cx, cy, w, h }: { cx: number; cy: number; w: number; h: 
 }
 
 function KitchenSymbol({ x, y, w, h }: { x: number; y: number; w: number; h: number }) {
-  const ctW = Math.max(7, w * 0.20);
-  const ctH = Math.max(7, h * 0.20);
-  const br  = 2.2;
+  const ctW = Math.max(8, w * 0.22);
+  const ctH = Math.max(8, h * 0.22);
+  const br  = 2.5;
   return (
     <g>
-      <rect x={x} y={y} width={ctW} height={h}  fill="#b2dfdb" stroke="#00695c" strokeWidth={0.6} />
-      <rect x={x} y={y} width={w}   height={ctH} fill="#b2dfdb" stroke="#00695c" strokeWidth={0.6} />
-      <circle cx={x + w * 0.52} cy={y + ctH * 0.5} r={br} fill="none" stroke="#00695c" strokeWidth={0.8} />
-      <circle cx={x + w * 0.68} cy={y + ctH * 0.5} r={br} fill="none" stroke="#00695c" strokeWidth={0.8} />
-      <circle cx={x + w * 0.52} cy={y + ctH * 1.6} r={br} fill="none" stroke="#00695c" strokeWidth={0.8} />
-      <circle cx={x + w * 0.68} cy={y + ctH * 1.6} r={br} fill="none" stroke="#00695c" strokeWidth={0.8} />
+      <rect x={x} y={y} width={ctW} height={h}  fill="#f0f0f0" stroke="#333" strokeWidth={0.7} />
+      <rect x={x} y={y} width={w}   height={ctH} fill="#f0f0f0" stroke="#333" strokeWidth={0.7} />
+      {/* Burners */}
+      <circle cx={x + w * 0.50} cy={y + ctH * 0.5} r={br}     fill="none" stroke="#555" strokeWidth={0.9} />
+      <circle cx={x + w * 0.50} cy={y + ctH * 0.5} r={br / 2} fill="#555" />
+      <circle cx={x + w * 0.65} cy={y + ctH * 0.5} r={br}     fill="none" stroke="#555" strokeWidth={0.9} />
+      <circle cx={x + w * 0.65} cy={y + ctH * 0.5} r={br / 2} fill="#555" />
+      {/* Sink */}
+      <rect x={x + ctW * 0.1} y={y + h * 0.55} width={ctW * 0.8} height={h * 0.35}
+        fill="white" stroke="#666" strokeWidth={0.5} rx="1" />
     </g>
   );
 }
 
 function BathSymbol({ x, y, w, h }: { x: number; y: number; w: number; h: number }) {
-  const bW = Math.min(w * 0.58, 24);
-  const bH = Math.min(h * 0.42, 20);
-  const tW = Math.min(w * 0.44, 18);
-  const tH = Math.min(h * 0.36, 15);
+  const bW = Math.min(w * 0.60, 26);
+  const bH = Math.min(h * 0.45, 22);
+  const tW = Math.min(w * 0.46, 20);
+  const tH = Math.min(h * 0.38, 17);
   return (
     <g>
-      <rect x={x + 2} y={y + 2} width={bW} height={bH} fill="#b2ebf2" stroke="#0097a7" strokeWidth={0.7} rx="3" />
+      {/* Bathtub */}
+      <rect x={x + 2} y={y + 2} width={bW} height={bH} fill="white" stroke="#333" strokeWidth={0.7} rx="3" />
+      <ellipse cx={x + bW * 0.5 + 2} cy={y + bH * 0.55 + 2} rx={bW * 0.32} ry={bH * 0.28}
+        fill="#f5f5f5" stroke="#777" strokeWidth={0.5} />
+      {/* Toilet */}
       <ellipse cx={x + tW * 0.5 + 2} cy={y + h - tH * 0.5 - 2}
-        rx={tW * 0.46} ry={tH * 0.46} fill="#e0f7fa" stroke="#0097a7" strokeWidth={0.7} />
+        rx={tW * 0.46} ry={tH * 0.46} fill="white" stroke="#333" strokeWidth={0.7} />
+      <ellipse cx={x + tW * 0.5 + 2} cy={y + h - tH * 0.5 - 2}
+        rx={tW * 0.28} ry={tH * 0.28} fill="#f0f0f0" stroke="#888" strokeWidth={0.4} />
     </g>
   );
 }
@@ -213,13 +226,13 @@ function CarSymbol({ x, y, w, h }: { x: number; y: number; w: number; h: number 
   return (
     <g>
       <rect x={x + w * 0.07} y={y + h * 0.10} width={w * 0.86} height={h * 0.80}
-        fill="#cfd8dc" rx="4" stroke="#455a64" strokeWidth={0.9} />
-      <rect x={x + w * 0.15} y={y + h * 0.20} width={w * 0.70} height={h * 0.40}
-        fill="#90a4ae" rx="2" />
+        fill="#f0f0f0" rx="4" stroke="#333" strokeWidth={0.9} />
+      <rect x={x + w * 0.15} y={y + h * 0.20} width={w * 0.70} height={h * 0.38}
+        fill="#e0e0e0" rx="2" stroke="#666" strokeWidth={0.4} />
       <circle cx={x + w * 0.25} cy={y + h * 0.84} r={Math.min(w * 0.10, 8)}
-        fill="#b0bec5" stroke="#37474f" strokeWidth={1} />
+        fill="#ddd" stroke="#333" strokeWidth={0.8} />
       <circle cx={x + w * 0.75} cy={y + h * 0.84} r={Math.min(w * 0.10, 8)}
-        fill="#b0bec5" stroke="#37474f" strokeWidth={1} />
+        fill="#ddd" stroke="#333" strokeWidth={0.8} />
     </g>
   );
 }
@@ -332,32 +345,28 @@ function FloorPlan({ floor, spatialJson, ox, oy, planW, planH, showDoors, editRo
       <rect x={ox - 1} y={oy - 1} width={sw(plot.width) + 2} height={sh(plot.depth) + 2}
         fill="#ffffff" />
 
-      {/* ── Plot exterior — deep garden green ── */}
+      {/* ── Plot exterior — very light warm gray ── */}
       <rect x={ox} y={oy} width={sw(plot.width)} height={sh(plot.depth)}
-        fill="#4a7c3f" />
+        fill="#f2f0ec" />
 
-      {/* ── Side garden strips ── */}
+      {/* ── Setback zones — slightly lighter ── */}
       <rect x={ox} y={oy} width={sw(setbacks.side_left)} height={sh(plot.depth)}
-        fill="#5a9147" />
+        fill="#ede9e3" />
       <rect x={px(plot.width - setbacks.side_right)} y={oy}
         width={sw(setbacks.side_right)} height={sh(plot.depth)}
-        fill="#5a9147" />
-
-      {/* ── Front setback / forecourt ── */}
+        fill="#ede9e3" />
       <rect x={px(setbacks.side_left)} y={oy}
         width={sw(plot.width - setbacks.side_left - setbacks.side_right)}
         height={sh(setbacks.front)}
-        fill="#6aad52" />
-
-      {/* ── Rear garden ── */}
+        fill="#ede9e3" />
       <rect x={px(setbacks.side_left)} y={py(plot.depth - setbacks.rear)}
         width={sw(plot.width - setbacks.side_left - setbacks.side_right)}
         height={sh(setbacks.rear)}
-        fill="#5a9147" />
+        fill="#ede9e3" />
 
       {/* ── Building footprint — white ── */}
       <rect x={px(bz.x)} y={py(bz.y)} width={sw(bz.width)} height={sh(bz.height)}
-        fill="#fafaf8" />
+        fill="#ffffff" />
 
       {/* ── Room zone fills ── */}
       {floorRooms.filter((r) => r.zone !== "stair" && r.zone !== "corridor").map((r, i) => {
@@ -415,29 +424,22 @@ function FloorPlan({ floor, spatialJson, ox, oy, planW, planH, showDoors, editRo
         <FurnitureSymbol key={`fu-${floor}-${i}`} room={r} px={px} py={py} />
       ))}
 
-      {/* ── Internal walls — from engine (GF) or room outlines (upper) ── */}
-      {isUpper
-        ? floorRooms.map((r, i) => (
-            <rect key={`ub-${i}`}
-              x={px(r.x)} y={py(r.y)} width={sw(r.width)} height={sh(r.height)}
-              fill="none" stroke="#1a1a1a" strokeWidth={WALL_INT} />
-          ))
-        : (walls ?? []).map((w, i) => {
-            const isH = Math.abs(w.y1 - w.y2) < 0.01;
-            const th  = w.type === "external" ? WALL_EXT : WALL_INT;
-            return isH ? (
-              <rect key={`w-${i}`}
-                x={px(Math.min(w.x1, w.x2))} y={py(w.y1) - th / 2}
-                width={sw(Math.abs(w.x2 - w.x1))} height={th}
-                fill="#1a1a1a" />
-            ) : (
-              <rect key={`w-${i}`}
-                x={px(w.x1) - th / 2} y={py(Math.min(w.y1, w.y2))}
-                width={th} height={sh(Math.abs(w.y2 - w.y1))}
-                fill="#1a1a1a" />
-            );
-          })
-      }
+      {/* ── Walls — engine-generated, filtered to this floor ── */}
+      {(walls ?? []).filter((w) => w.floor === floor).map((w, i) => {
+        const isH = Math.abs(w.y1 - w.y2) < 0.01;
+        const th  = w.type === "external" ? WALL_EXT : WALL_INT;
+        return isH ? (
+          <rect key={`w-${i}`}
+            x={px(Math.min(w.x1, w.x2))} y={py(w.y1) - th / 2}
+            width={sw(Math.abs(w.x2 - w.x1))} height={th}
+            fill="#1a1a1a" />
+        ) : (
+          <rect key={`w-${i}`}
+            x={px(w.x1) - th / 2} y={py(Math.min(w.y1, w.y2))}
+            width={th} height={sh(Math.abs(w.y2 - w.y1))}
+            fill="#1a1a1a" />
+        );
+      })}
 
       {/* ── External perimeter wall — thick black ── */}
       <rect x={px(bz.x)} y={py(bz.y)} width={sw(bz.width)} height={sh(bz.height)}
@@ -457,27 +459,64 @@ function FloorPlan({ floor, spatialJson, ox, oy, planW, planH, showDoors, editRo
         );
       })()}
 
-      {/* ── Door arcs — black ── */}
+      {/* ── Door arcs — dashed architectural style ── */}
       {(showDoors !== false ? (doors ?? []) : []).map((d, i) => {
         const dw = sw(d.width);
         const dx = px(d.cx); const dy = py(d.cy);
-        let pathD = "";
+        let arcD = ""; let lineD = "";
         switch (d.wall) {
-          case "N": pathD = `M${dx-dw/2},${dy} L${dx+dw/2},${dy} A${dw},${dw} 0 0,0 ${dx-dw/2},${dy+dw}`; break;
-          case "S": pathD = `M${dx-dw/2},${dy} L${dx+dw/2},${dy} A${dw},${dw} 0 0,1 ${dx-dw/2},${dy-dw}`; break;
-          case "W": pathD = `M${dx},${dy-dw/2} L${dx},${dy+dw/2} A${dw},${dw} 0 0,1 ${dx+dw},${dy-dw/2}`; break;
-          case "E": pathD = `M${dx},${dy-dw/2} L${dx},${dy+dw/2} A${dw},${dw} 0 0,0 ${dx-dw},${dy-dw/2}`; break;
+          case "N":
+            lineD = `M${dx-dw/2},${dy} L${dx+dw/2},${dy}`;
+            arcD  = `M${dx+dw/2},${dy} A${dw},${dw} 0 0,0 ${dx-dw/2},${dy+dw}`;
+            break;
+          case "S":
+            lineD = `M${dx-dw/2},${dy} L${dx+dw/2},${dy}`;
+            arcD  = `M${dx+dw/2},${dy} A${dw},${dw} 0 0,1 ${dx-dw/2},${dy-dw}`;
+            break;
+          case "W":
+            lineD = `M${dx},${dy-dw/2} L${dx},${dy+dw/2}`;
+            arcD  = `M${dx},${dy+dw/2} A${dw},${dw} 0 0,1 ${dx+dw},${dy-dw/2}`;
+            break;
+          case "E":
+            lineD = `M${dx},${dy-dw/2} L${dx},${dy+dw/2}`;
+            arcD  = `M${dx},${dy+dw/2} A${dw},${dw} 0 0,0 ${dx-dw},${dy-dw/2}`;
+            break;
         }
-        return <path key={`d-${i}`} d={pathD}
-          fill="#1a1a1a" fillOpacity={0.05} stroke="#1a1a1a" strokeWidth={0.7} />;
+        return (
+          <g key={`d-${i}`}>
+            <path d={lineD} fill="none" stroke="#333" strokeWidth={0.8} />
+            <path d={arcD}  fill="none" stroke="#333" strokeWidth={0.6} strokeDasharray="3 2" />
+          </g>
+        );
       })}
 
-      {/* ── Windows — blue ticks on wall ── */}
-      {floorWins.map((win, i) => (
-        <line key={`win-${i}`}
-          x1={px(win.x1)} y1={py(win.y1)} x2={px(win.x2)} y2={py(win.y2)}
-          stroke="#1565c0" strokeWidth={3.5} strokeLinecap="butt" />
-      ))}
+      {/* ── Windows — architectural symbol (white gap + double blue lines) ── */}
+      {floorWins.map((win, i) => {
+        const x1 = px(win.x1); const y1 = py(win.y1);
+        const x2 = px(win.x2); const y2 = py(win.y2);
+        const isHoriz = win.wall === "N" || win.wall === "S";
+        const gap = WALL_EXT * 0.38 + 1;
+        if (isHoriz) {
+          return (
+            <g key={`win-${i}`}>
+              <rect x={Math.min(x1, x2)} y={y1 - WALL_EXT / 2 - 1}
+                width={Math.abs(x2 - x1)} height={WALL_EXT + 2} fill="#ffffff" />
+              <line x1={x1} y1={y1 - gap} x2={x2} y2={y2 - gap} stroke="#1565c0" strokeWidth={1.1} />
+              <line x1={x1} y1={y1 + gap} x2={x2} y2={y2 + gap} stroke="#1565c0" strokeWidth={1.1} />
+              <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="#1565c0" strokeWidth={0.5} strokeDasharray="2 2" />
+            </g>
+          );
+        }
+        return (
+          <g key={`win-${i}`}>
+            <rect x={x1 - WALL_EXT / 2 - 1} y={Math.min(y1, y2)}
+              width={WALL_EXT + 2} height={Math.abs(y2 - y1)} fill="#ffffff" />
+            <line x1={x1 - gap} y1={y1} x2={x2 - gap} y2={y2} stroke="#1565c0" strokeWidth={1.1} />
+            <line x1={x1 + gap} y1={y1} x2={x2 + gap} y2={y2} stroke="#1565c0" strokeWidth={1.1} />
+            <line x1={x1} y1={y1} x2={x2} y2={y2} stroke="#1565c0" strokeWidth={0.5} strokeDasharray="2 2" />
+          </g>
+        );
+      })}
 
       {/* ── Room labels — name + feet dims + m² area ── */}
       {floorRooms.filter((r) => r.zone !== "stair").map((r, i) => {
@@ -485,30 +524,29 @@ function FloorPlan({ floor, spatialJson, ox, oy, planW, planH, showDoors, editRo
         if (rw < 25 || rh < 15) return null;
         const cx   = px(r.x) + rw / 2;
         const cy   = py(r.y) + rh / 2;
-        const fs   = Math.max(5.5, Math.min(8.5, rw / 8));
+        const fs   = Math.max(5.5, Math.min(8.5, rw / 8.5));
         const fsS  = Math.max(4.5, fs - 1.5);
         const ftW  = Math.round(r.width  / 0.3048);
         const ftH  = Math.round(r.height / 0.3048);
         const areaM2 = (r.width * r.height).toFixed(1);
-        // how many lines can we fit?
         const hasArea = rh > 32 && rw > 36;
         const hasDims = rh > 22;
         const nameY   = hasArea ? cy - fs - 0.5 : hasDims ? cy - 2 : cy + 2;
         return (
           <g key={`rl-${floor}-${i}`}>
             <text x={cx} y={nameY} textAnchor="middle"
-              fill="#1a1a1a" fontSize={fs} fontFamily="Arial, sans-serif" fontWeight="700">
-              {r.name.toUpperCase()}
+              fill="#1a1a1a" fontSize={fs} fontFamily="Arial, sans-serif" fontWeight="500">
+              {r.name}
             </text>
             {hasDims && (
               <text x={cx} y={nameY + fs + 1.5} textAnchor="middle"
-                fill="#555555" fontSize={fsS} fontFamily="Arial, sans-serif">
+                fill="#888888" fontSize={fsS} fontFamily="Arial, sans-serif">
                 {ftW}&#39; × {ftH}&#39;
               </text>
             )}
             {hasArea && (
               <text x={cx} y={nameY + fs + 1.5 + fsS + 1.5} textAnchor="middle"
-                fill="#888888" fontSize={Math.max(4, fsS - 1)} fontFamily="Arial, sans-serif" fontStyle="italic">
+                fill="#aaaaaa" fontSize={Math.max(4, fsS - 1)} fontFamily="Arial, sans-serif">
                 {areaM2} m&#178;
               </text>
             )}
@@ -563,18 +601,6 @@ function FloorPlan({ floor, spatialJson, ox, oy, planW, planH, showDoors, editRo
         textAnchor="middle" fill="#1a1a1a" fontSize="7.5" fontFamily="Arial, sans-serif" fontWeight="600"
         transform={`rotate(90 ${ox + sw(plot.width) + 22} ${oy + sh(plot.depth) / 2})`}>
         {ftPlotD}&#39;-0&#34; ({plot.depth.toFixed(1)}m)
-      </text>
-
-      {/* ── Road indicator strip below plan ── */}
-      <rect x={ox - 4} y={oy + sh(plot.depth) + 26} width={sw(plot.width) + 8} height={10}
-        fill="#9ca3af" />
-      {/* Road centre line (dashed yellow) */}
-      <line x1={ox} y1={oy + sh(plot.depth) + 31}
-        x2={ox + sw(plot.width)} y2={oy + sh(plot.depth) + 31}
-        stroke="#fcd34d" strokeWidth={0.9} strokeDasharray="8 5" />
-      <text x={ox + sw(plot.width) / 2} y={oy + sh(plot.depth) + 22}
-        textAnchor="middle" fill="#555" fontSize="5" fontFamily="Arial, sans-serif" letterSpacing="1">
-        NORTH ▲ ROAD FRONTAGE
       </text>
 
       {/* ── North arrow — outside plot top-right ── */}
@@ -665,12 +691,54 @@ function BlueprintCanvas({ spatialJson, active, error, editMode = false, onRoomS
   }
 
   if (!spatialJson?.rooms?.length) {
+    if (active) {
+      const GATHER_ITEMS = [
+        "Number of floors",
+        "Floor plan area",
+        "Floor plan shape",
+        "Preferred rooms",
+        "Additional requirements",
+      ];
+      return (
+        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 24, background: '#f5f3ef' }}>
+          <div style={{ textAlign: 'center', marginBottom: 4 }}>
+            <div style={{ fontSize: 11, fontWeight: 700, color: '#1f1f1f', letterSpacing: '0.06em', marginBottom: 4 }}>
+              Gathering your input
+            </div>
+            <div style={{ fontSize: 10, color: '#9ca3af' }}>Analysing brief & generating floor plan…</div>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10, width: 220 }}>
+            {GATHER_ITEMS.map((item, idx) => (
+              <div key={item} style={{ display: 'flex', alignItems: 'center', gap: 10,
+                animation: `fadeInUp 0.35s ease ${idx * 0.38}s both` }}>
+                <div style={{
+                  width: 18, height: 18, borderRadius: '50%', flexShrink: 0,
+                  background: '#f0ede8', border: '1.5px solid #d4d4d4',
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                }}>
+                  <div style={{ width: 7, height: 7, borderRadius: '50%', background: '#d97706',
+                    animation: `pulse 1.2s ease ${idx * 0.38}s infinite` }} />
+                </div>
+                <span style={{ fontSize: 11, color: idx < 4 ? '#374151' : '#9ca3af' }}>{item}</span>
+                {idx < 4 && (
+                  <span style={{ marginLeft: 'auto', fontSize: 10, color: '#16a34a', fontWeight: 600 }}>✓</span>
+                )}
+              </div>
+            ))}
+          </div>
+          <style>{`
+            @keyframes fadeInUp { from { opacity:0; transform:translateY(6px) } to { opacity:1; transform:none } }
+            @keyframes pulse { 0%,100% { opacity:1 } 50% { opacity:0.25 } }
+          `}</style>
+        </div>
+      );
+    }
     return (
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16, background: '#f0ede8' }}>
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16, background: '#f5f3ef' }}>
         <svg viewBox="0 0 200 160" style={{ width: 160, height: 120, opacity: 0.18 }}>
           <defs>
             <pattern id="eg" width="20" height="20" patternUnits="userSpaceOnUse">
-              <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#9ca3af" strokeWidth="0.5" />
+              <circle cx="10" cy="10" r="0.9" fill="#9ca3af" />
             </pattern>
           </defs>
           <rect width="200" height="160" fill="url(#eg)" />
@@ -726,6 +794,26 @@ function BlueprintCanvas({ spatialJson, active, error, editMode = false, onRoomS
         </div>
       )}
 
+      {/* ── Canvas top bar — floor selector + controls ── */}
+      <div style={{ flexShrink: 0, display: 'flex', alignItems: 'center', gap: 8, padding: '7px 14px', borderBottom: '1px solid #e8e5e2', background: '#ffffff' }}>
+        <div style={{ display: 'flex', background: '#f5f5f2', borderRadius: 6, padding: 2 }}>
+          <button style={{ padding: '4px 12px', borderRadius: 5, border: 'none', background: '#ffffff', fontSize: 11, color: '#1f1f1f', fontWeight: 500, cursor: 'pointer', boxShadow: '0 1px 3px rgba(0,0,0,0.08)' }}>Layout</button>
+          <button style={{ padding: '4px 12px', borderRadius: 5, border: 'none', background: 'transparent', fontSize: 11, color: '#9ca3af', cursor: 'pointer' }}>Visualize</button>
+        </div>
+        <div style={{ width: 1, height: 18, background: '#e5e5e5' }} />
+        <select
+          style={{ fontSize: 11, color: '#374151', border: '1px solid #e5e5e5', borderRadius: 5, padding: '4px 8px', background: '#ffffff', cursor: 'pointer', outline: 'none' }}
+          defaultValue="1">
+          {Array.from({ length: totalFloors }, (_, i) => (
+            <option key={i} value={i + 1}>{i === 0 ? 'Ground Floor' : `Floor ${i + 1}`}</option>
+          ))}
+        </select>
+        <div style={{ flex: 1 }} />
+        <span style={{ fontSize: 10, color: '#d4d4d4', fontFamily: 'monospace' }}>
+          {Math.round(plot.width / 0.3048)}′ × {Math.round(plot.depth / 0.3048)}′ · {(spatialJson.rooms ?? []).filter(r => r.zone !== 'stair').length} rooms
+        </span>
+      </div>
+
       <div className="flex-1 relative overflow-hidden">
         <svg ref={svgRef}
           viewBox={`0 0 ${SVG_W} ${SVG_H}`}
@@ -735,25 +823,14 @@ function BlueprintCanvas({ spatialJson, active, error, editMode = false, onRoomS
           onPointerUp={handleSvgPointerUp}
           onPointerLeave={handleSvgPointerUp}>
           <defs>
-            <pattern id="fp-grid" width="20" height="20" patternUnits="userSpaceOnUse">
-              <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#c8c8c8" strokeWidth="0.25" opacity="0.5" />
+            <pattern id="fp-dots" width="20" height="20" patternUnits="userSpaceOnUse">
+              <circle cx="10" cy="10" r="0.9" fill="#c8c4bc" />
             </pattern>
           </defs>
 
-          {/* Light drawing-table background */}
-          <rect width={SVG_W} height={SVG_H} fill="#f0ede8" />
-          <rect width={SVG_W} height={SVG_H} fill="url(#fp-grid)" />
-
-          {/* Title block — top bar */}
-          <rect x={0} y={0} width={SVG_W} height={28} fill="#1a1a1a" />
-          <text x={SVG_W / 2} y={11} textAnchor="middle"
-            fill="#ffffff" fontSize="9" fontFamily="Arial, sans-serif" fontWeight="bold" letterSpacing="2">
-            {`${Math.round(plot.width / 0.3048)}'×${Math.round(plot.depth / 0.3048)}' ${(plot.facing ?? "NORTH").toUpperCase()}-FACING ${(spatialJson.building_type ?? "RESIDENTIAL").toUpperCase()}`}
-          </text>
-          <text x={SVG_W / 2} y={22} textAnchor="middle"
-            fill="#aaaaaa" fontSize="7" fontFamily="Arial, sans-serif" letterSpacing="1">
-            {`${(plot.city ?? "").toUpperCase()} · G+${totalFloors - 1} · PLOT ${plot.width.toFixed(1)}m × ${plot.depth.toFixed(1)}m · ${plot.area ?? Math.round(plot.width * plot.depth)}m²`}
-          </text>
+          {/* Warm dot-grid background */}
+          <rect width={SVG_W} height={SVG_H} fill="#f5f3ef" />
+          <rect width={SVG_W} height={SVG_H} fill="url(#fp-dots)" />
 
           {/* Ground floor */}
           <FloorPlan floor={1} spatialJson={spatialJson}
@@ -796,20 +873,16 @@ function BlueprintCanvas({ spatialJson, active, error, editMode = false, onRoomS
         </svg>
       </div>
 
-      {/* Legend strip */}
-      <div style={{ flexShrink: 0, display: 'flex', alignItems: 'center', gap: 10, padding: '5px 16px', borderTop: '1px solid #e8e5e2', background: '#ffffff' }}>
-        <span style={{ fontSize: 9, color: '#d4d4d4', textTransform: 'uppercase', letterSpacing: '0.1em' }}>Legend</span>
+      {/* Status strip */}
+      <div style={{ flexShrink: 0, display: 'flex', alignItems: 'center', gap: 12, padding: '5px 16px', borderTop: '1px solid #e8e5e2', background: '#ffffff' }}>
         {([
-          { c: "#1a1a1a", label: "WALL"    },
-          { c: "#1565c0", label: "WINDOW"  },
-          { c: "#e8e8e8", label: "STAIR",   border: "#aaa" },
-          { c: "#fff8e1", label: "PUBLIC",  border: "#d4c78a" },
-          { c: "#e3f2fd", label: "PRIVATE", border: "#90b8d4" },
-          { c: "#e0f2f1", label: "SERVICE", border: "#80c4bc" },
-          { c: "#5a9147", label: "GARDEN"  },
+          { c: "#1a1a1a", label: "Wall"   },
+          { c: "#1565c0", label: "Window" },
+          { c: "#ececec", label: "Stair",  border: "#aaa" },
+          { c: "#f5f5f5", label: "Corridor", border: "#ccc" },
         ] as Array<{ c: string; label: string; border?: string }>).map(({ c, label, border }) => (
           <div key={label} style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
-            <div style={{ width: 14, height: 7, borderRadius: 1, border: `1px solid ${border ?? c}`, background: c, flexShrink: 0 }} />
+            <div style={{ width: 12, height: 6, borderRadius: 1, border: `1px solid ${border ?? c}`, background: c, flexShrink: 0 }} />
             <span style={{ fontSize: 9, color: '#9ca3af' }}>{label}</span>
           </div>
         ))}
@@ -818,7 +891,7 @@ function BlueprintCanvas({ spatialJson, active, error, editMode = false, onRoomS
           <span style={{ fontSize: 9, color: '#d97706', fontWeight: 600 }}>{selectedName}</span>
         )}
         <span style={{ fontSize: 9, color: '#d4d4d4', fontFamily: 'monospace' }}>
-          {plot.width.toFixed(1)}m × {plot.depth.toFixed(1)}m · {totalFloors > 1 ? `G+${totalFloors - 1}` : "GROUND"} · ENGINE v8
+          {Math.round(plot.width / 0.3048)}′ × {Math.round(plot.depth / 0.3048)}′ · {totalFloors > 1 ? `G+${totalFloors - 1}` : "G"} · {spatialJson.building_type ?? "Residential"}
         </span>
       </div>
     </div>
@@ -973,8 +1046,41 @@ function InspectorPanel({ spatial, compliance, selectedRoom }: {
   const scoreColor = !score ? "#9ca3af" : score >= 90 ? "#16a34a" : score >= 75 ? "#d97706" : "#dc2626";
   const scoreLabel = !score ? "—" : score >= 90 ? "Excellent" : score >= 75 ? "Good" : score >= 60 ? "Marginal" : "Violations";
 
+  const ftW      = Math.round(spatial.plot.width  / 0.3048);
+  const ftD      = Math.round(spatial.plot.depth  / 0.3048);
+  const totalAreaFt2 = Math.round(spatial.total_built_area * 10.764);
+  const totalAreaM2  = spatial.total_built_area;
+
   return (
     <div style={{ padding: "12px 16px 32px" }}>
+
+      {/* ── DIMENSION block ── */}
+      <div style={{
+        padding: "10px 12px", background: "#fafaf8", border: "1px solid #f0ede8",
+        borderRadius: 6, marginBottom: 8,
+      }}>
+        <div style={{ fontSize: 9, fontWeight: 700, letterSpacing: "0.1em", textTransform: "uppercase", color: "#d4d4d4", marginBottom: 8 }}>
+          Dimension
+        </div>
+        <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 5 }}>
+          <span style={{ fontSize: 11, color: "#9ca3af" }}>Floor area</span>
+          <span style={{ fontSize: 11, fontFamily: "monospace", color: "#1f1f1f", fontWeight: 600 }}>
+            {totalAreaFt2.toLocaleString()} ft²
+          </span>
+        </div>
+        <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 5 }}>
+          <span style={{ fontSize: 11, color: "#9ca3af" }}>Exterior</span>
+          <span style={{ fontSize: 11, fontFamily: "monospace", color: "#6b7280" }}>
+            {ftW}′ × {ftD}′
+          </span>
+        </div>
+        <div style={{ display: "flex", justifyContent: "space-between" }}>
+          <span style={{ fontSize: 11, color: "#9ca3af" }}>Built area</span>
+          <span style={{ fontSize: 11, fontFamily: "monospace", color: "#6b7280" }}>
+            {Math.round(totalAreaM2)} m²
+          </span>
+        </div>
+      </div>
 
       {compliance && (
         <div style={{
@@ -1184,7 +1290,7 @@ export default function Workspace() {
             </div>
             {spatial && (
               <div style={{ fontSize: 10, color: "#d4d4d4", marginTop: 2 }}>
-                {spatial.rooms.filter(r => r.zone !== "stair").length} rooms ·{" "}
+                {(spatial.rooms ?? []).filter(r => r.zone !== "stair").length} rooms ·{" "}
                 {spatial.floors > 1 ? `G+${spatial.floors - 1}` : "Ground floor"}
               </div>
             )}
@@ -1241,6 +1347,23 @@ export default function Workspace() {
               />
             ))}
           </div>
+
+          {/* Quick links — shown when a layout is active */}
+          {activeGen && !isRunning && (
+            <div style={{ padding: "8px 16px", borderTop: "1px solid #f0ede8", display: "flex", gap: 8, alignItems: "center" }}>
+              <button
+                onClick={() => { setPrompt(""); setTimeout(() => { const ta = document.querySelector("textarea"); ta?.focus(); }, 50); }}
+                style={{ fontSize: 10, color: "#d97706", background: "none", border: "none", cursor: "pointer", padding: 0, textAlign: "left", flex: 1, fontWeight: 500 }}>
+                Make changes to my plan
+              </button>
+              <span style={{ color: "#e5e5e5", fontSize: 10 }}>·</span>
+              <button
+                onClick={() => { setActiveGen(null); setGenError(null); setSelectedRoom(null); setPrompt(""); }}
+                style={{ fontSize: 10, color: "#9ca3af", background: "none", border: "none", cursor: "pointer", padding: 0, textAlign: "right", whiteSpace: "nowrap" }}>
+                New floor plan
+              </button>
+            </div>
+          )}
 
           {/* Prompt input — at bottom, chat-style */}
           <div style={{ padding: "10px 12px", borderTop: "1px solid #f0ede8", background: "#fafaf8" }}>

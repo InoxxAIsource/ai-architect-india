@@ -77,14 +77,20 @@ function extractPlotInfo(prompt: string): {
   const facings = ["north", "south", "east", "west"];
   const facing = facings.find((f) => prompt.toLowerCase().includes(f + "-facing") || prompt.toLowerCase().includes(f + " facing")) ?? "north";
 
+  const WORD_NUM: Record<string, number> = {
+    one: 1, single: 1, two: 2, double: 2, duplex: 2,
+    three: 3, triple: 3, four: 4, five: 5,
+  };
   const floorsGPlus    = prompt.match(/[Gg]\s*\+\s*(\d)/);
-  const floorsWordNum  = prompt.match(/(\d+)\s*(?:floor|storey|story|level)s?/i);
-  const twoFloorWords  = /\b(?:two|double|duplex)\s*(?:floor|storey|story|level)?s?\b/i.test(prompt);
+  const floorsDigitNum = prompt.match(/(\d+)\s*(?:floor|storey|story|level|BHK)s?/i);
+  const floorsWordMatch = prompt.match(/\b(one|single|two|double|duplex|three|triple|four|five)\b[\s-]*(?:floor|storey|story|level)?s?\b/i);
   const floors = floorsGPlus
     ? Number(floorsGPlus[1]) + 1
-    : floorsWordNum
-      ? Math.max(1, Math.min(Number(floorsWordNum[1]), 5))
-      : twoFloorWords ? 2 : 1;
+    : floorsDigitNum
+      ? Math.max(1, Math.min(Number(floorsDigitNum[1]), 5))
+      : floorsWordMatch
+        ? (WORD_NUM[floorsWordMatch[1].toLowerCase()] ?? 1)
+        : /\bduplex\b/i.test(prompt) ? 2 : 1;
 
   const types = ["villa", "duplex", "commercial", "apartment", "residential"];
   const buildingType = types.find((t) => prompt.toLowerCase().includes(t)) ?? "residential";

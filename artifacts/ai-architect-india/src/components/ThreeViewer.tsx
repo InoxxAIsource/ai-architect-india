@@ -18,13 +18,13 @@ interface ThreeViewerProps {
 }
 
 const ZONE_COLORS: Record<string, number> = {
-  porch:    0x4ade80,
-  parking:  0x94a3b8,
-  public:   0xfcd34d,
-  service:  0xc084fc,
-  private:  0x93c5fd,
-  stair:    0xfb923c,
-  corridor: 0xe2e8f0,
+  porch:    0xd4edda,
+  parking:  0xe5e7eb,
+  public:   0xfef9c3,
+  service:  0xf3e8ff,
+  private:  0xdbeafe,
+  stair:    0xffedd5,
+  corridor: 0xf1f5f9,
 };
 
 const ZONE_LABELS: Record<string, string> = {
@@ -66,8 +66,8 @@ export function ThreeViewer({ spatialJson }: ThreeViewerProps) {
     const H = mount.clientHeight || 500;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x111827);
-    scene.fog = new THREE.FogExp2(0x111827, 0.008);
+    scene.background = new THREE.Color(0xf5f3ef);
+    scene.fog = new THREE.FogExp2(0xf5f3ef, 0.005);
     sceneRef.current = scene;
 
     const cx = plot.width  / 2;
@@ -94,10 +94,10 @@ export function ThreeViewer({ spatialJson }: ThreeViewerProps) {
     controls.minDistance   = 4;
     controls.maxDistance   = Math.max(80, camDist * 2);
 
-    scene.add(new THREE.AmbientLight(0xffffff, 0.80));
-    scene.add(new THREE.AmbientLight(0xdde8ff, 0.35));
+    scene.add(new THREE.AmbientLight(0xffffff, 1.20));
+    scene.add(new THREE.AmbientLight(0xfff4e0, 0.40));
 
-    const sun = new THREE.DirectionalLight(0xfff8e0, 1.6);
+    const sun = new THREE.DirectionalLight(0xfff8e0, 1.4);
     sun.position.set(plot.width * 1.5, totalFloors * FLOOR_H * 3, plot.depth * 1.5);
     sun.castShadow = true;
     sun.shadow.camera.near   = 0.5;
@@ -112,7 +112,7 @@ export function ThreeViewer({ spatialJson }: ThreeViewerProps) {
     scene.add(new THREE.DirectionalLight(0x8899ff, 0.30).translateX(-10).translateY(10));
 
     const groundGeo = new THREE.PlaneGeometry(plot.width * 4, plot.depth * 4);
-    const ground    = new THREE.Mesh(groundGeo, new THREE.MeshLambertMaterial({ color: 0x091209 }));
+    const ground    = new THREE.Mesh(groundGeo, new THREE.MeshLambertMaterial({ color: 0xe2ddd8 }));
     ground.rotation.x = -Math.PI / 2;
     ground.position.set(cx, -0.01, cz);
     ground.receiveShadow = true;
@@ -121,7 +121,7 @@ export function ThreeViewer({ spatialJson }: ThreeViewerProps) {
     const grid = new THREE.GridHelper(
       Math.max(plot.width, plot.depth) * 3,
       Math.ceil(Math.max(plot.width, plot.depth) * 3),
-      0x1a2a1a, 0x101810,
+      0xc8c4be, 0xdedad5,
     );
     grid.position.set(cx, 0.01, cz);
     scene.add(grid);
@@ -133,7 +133,7 @@ export function ThreeViewer({ spatialJson }: ThreeViewerProps) {
         new THREE.Vector3(plot.width,  0.03, plot.depth),
         new THREE.Vector3(0,           0.03, plot.depth),
       ]),
-      new THREE.LineBasicMaterial({ color: 0x2d5a1e, transparent: true, opacity: 0.7 }),
+      new THREE.LineBasicMaterial({ color: 0x9ca3af, transparent: true, opacity: 0.8 }),
     ));
 
     scene.add(new THREE.LineLoop(
@@ -149,7 +149,7 @@ export function ThreeViewer({ spatialJson }: ThreeViewerProps) {
     for (let f = 0; f <= totalFloors; f++) {
       const slabGeo = new THREE.BoxGeometry(bz.width, SLAB_T, bz.height);
       const slab    = new THREE.Mesh(slabGeo,
-        new THREE.MeshLambertMaterial({ color: f === 0 ? 0x1a1710 : 0x20190c }));
+        new THREE.MeshLambertMaterial({ color: f === 0 ? 0xdedad5 : 0xd0ccc7 }));
       slab.position.set(bz.x + bz.width / 2, f * FLOOR_H, bz.y + bz.height / 2);
       slab.receiveShadow = true;
       scene.add(slab);
@@ -170,8 +170,8 @@ export function ThreeViewer({ spatialJson }: ThreeViewerProps) {
       scene.add(group);
     }
 
-    const wallMat  = new THREE.MeshLambertMaterial({ color: 0x2a2418 });
-    const wallMatE = new THREE.MeshLambertMaterial({ color: 0x1c1810 });
+    const wallMat  = new THREE.MeshLambertMaterial({ color: 0xc5c1ba });
+    const wallMatE = new THREE.MeshLambertMaterial({ color: 0xb8b4ac });
 
     for (const room of spatialJson.rooms) {
       const group  = floorGroupsRef.current.get(room.floor);
@@ -186,7 +186,7 @@ export function ThreeViewer({ spatialJson }: ThreeViewerProps) {
         Math.max(0.1, room.height - WALL_T * 2),
       );
       const fMesh = new THREE.Mesh(fGeo,
-        new THREE.MeshLambertMaterial({ color, transparent: true, opacity: room.zone === "corridor" ? 0.08 : 0.20 }));
+        new THREE.MeshLambertMaterial({ color, transparent: true, opacity: room.zone === "corridor" ? 0.15 : 0.72 }));
       fMesh.position.set(
         room.x + room.width  / 2,
         floorY + 0.025,
@@ -289,55 +289,77 @@ export function ThreeViewer({ spatialJson }: ThreeViewerProps) {
   const floorLabel = (f: number) => f === 1 ? "G" : `F${f - 1}`;
 
   return (
-    <div className="relative w-full h-full bg-[#08100a]">
+    <div className="relative w-full h-full" style={{ background: "#f5f3ef" }}>
       <div ref={mountRef} className="absolute inset-0" />
 
       {isReady && (
         <>
           {/* Floor switcher */}
-          <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-1.5 bg-black/70 backdrop-blur-sm p-1.5 border border-border/40">
+          <div style={{
+            position: "absolute", bottom: 16, left: "50%", transform: "translateX(-50%)",
+            display: "flex", gap: 4, background: "rgba(255,255,255,0.85)", backdropFilter: "blur(8px)",
+            padding: 5, border: "1px solid #e5e2de", borderRadius: 6,
+          }}>
             <button
               onClick={() => setActiveFloor(null)}
-              className={`px-3 py-1 font-mono text-[10px] uppercase tracking-widest transition-colors ${
-                activeFloor === null
-                  ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:text-foreground"
-              }`}>
+              style={{
+                padding: "3px 10px", fontFamily: "monospace", fontSize: 10, textTransform: "uppercase",
+                letterSpacing: "0.1em", border: "none", borderRadius: 4, cursor: "pointer",
+                background: activeFloor === null ? "#1f1f1f" : "transparent",
+                color: activeFloor === null ? "#ffffff" : "#9ca3af",
+                transition: "all 0.15s",
+              }}>
               All
             </button>
             {Array.from({ length: totalFloors }, (_, i) => i + 1).map((f) => (
               <button key={f}
                 onClick={() => setActiveFloor(f)}
-                className={`px-3 py-1 font-mono text-[10px] uppercase tracking-widest transition-colors ${
-                  activeFloor === f
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}>
+                style={{
+                  padding: "3px 10px", fontFamily: "monospace", fontSize: 10, textTransform: "uppercase",
+                  letterSpacing: "0.1em", border: "none", borderRadius: 4, cursor: "pointer",
+                  background: activeFloor === f ? "#1f1f1f" : "transparent",
+                  color: activeFloor === f ? "#ffffff" : "#9ca3af",
+                  transition: "all 0.15s",
+                }}>
                 {floorLabel(f)}
               </button>
             ))}
           </div>
 
           {/* Legend */}
-          <div className="absolute top-3 right-3 bg-black/70 backdrop-blur-sm border border-border/40 p-2.5 space-y-1.5">
+          <div style={{
+            position: "absolute", top: 12, right: 12, background: "rgba(255,255,255,0.88)",
+            backdropFilter: "blur(8px)", border: "1px solid #e5e2de", padding: "10px 12px",
+            borderRadius: 6, display: "flex", flexDirection: "column", gap: 6,
+          }}>
             {Object.entries(ZONE_LABELS).filter(([z]) => z !== "corridor").map(([zone, label]) => (
-              <div key={zone} className="flex items-center gap-2">
-                <div className="w-2.5 h-2.5 rounded-sm shrink-0"
-                  style={{ backgroundColor: `#${ZONE_COLORS[zone]?.toString(16).padStart(6, "0")}` }} />
-                <span className="font-mono text-[9px] text-muted-foreground">{label}</span>
+              <div key={zone} style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                <div style={{
+                  width: 10, height: 10, borderRadius: 2, flexShrink: 0,
+                  backgroundColor: `#${ZONE_COLORS[zone]?.toString(16).padStart(6, "0")}`,
+                  border: "1px solid rgba(0,0,0,0.08)",
+                }} />
+                <span style={{ fontFamily: "monospace", fontSize: 9, color: "#6b7280" }}>{label}</span>
               </div>
             ))}
           </div>
 
           {/* Controls hint */}
-          <div className="absolute bottom-3 left-3 font-mono text-[9px] text-muted-foreground/35 space-y-0.5 pointer-events-none">
+          <div style={{
+            position: "absolute", bottom: 12, left: 12, fontFamily: "monospace", fontSize: 9,
+            color: "#c4c0bb", lineHeight: 1.8, pointerEvents: "none",
+          }}>
             <div>ORBIT: drag · ZOOM: scroll · PAN: right-drag</div>
-            <div className="text-muted-foreground/20">THREE.JS · REAL GEOMETRY · {spatialJson.rooms.length} ROOMS</div>
+            <div style={{ color: "#d4d0cb" }}>THREE.JS · {spatialJson.rooms.length} ROOMS</div>
           </div>
 
           {/* Floor label overlay */}
           {activeFloor !== null && (
-            <div className="absolute top-3 left-3 font-mono text-[10px] text-primary/70 bg-black/60 px-2 py-1 border border-primary/20">
+            <div style={{
+              position: "absolute", top: 12, left: 12, fontFamily: "monospace", fontSize: 10,
+              color: "#d97706", background: "rgba(255,255,255,0.88)", padding: "4px 8px",
+              border: "1px solid #fde68a", borderRadius: 4,
+            }}>
               {activeFloor === 1 ? "GROUND FLOOR" : `FLOOR ${activeFloor - 1}`}
             </div>
           )}

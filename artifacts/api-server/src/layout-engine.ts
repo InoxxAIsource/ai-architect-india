@@ -75,6 +75,7 @@ export interface WallSegment {
   x1: number; y1: number;
   x2: number; y2: number;
   type: "external" | "internal";
+  floor: number;
 }
 
 export interface Staircase {
@@ -112,6 +113,7 @@ export interface CirculationNode {
 export interface LayoutResult {
   rooms: LayoutRoom[];
   walls: WallSegment[];
+  hallways: LayoutRoom[];
   stairs: Staircase[];
   doors: DoorSwing[];
   windows: WindowOpening[];
@@ -119,6 +121,27 @@ export interface LayoutResult {
   adjacencyGraph: AdjacencyEdge[];
   circulationNodes: CirculationNode[];
 }
+
+// ─── Typology config ──────────────────────────────────────────────────────────
+
+export type TypologyKey = "1bhk" | "2bhk" | "3bhk" | "4bhk" | "villa" | "duplex";
+
+export interface TypologyConfig {
+  label: string;
+  minBedrooms: number;
+  maxBedrooms: number;
+  minFloors: number;
+  description: string;
+}
+
+export const TYPOLOGY_CONFIGS: Record<TypologyKey, TypologyConfig> = {
+  "1bhk":   { label: "1 BHK",   minBedrooms: 1, maxBedrooms: 1, minFloors: 1, description: "Compact 1-bedroom unit" },
+  "2bhk":   { label: "2 BHK",   minBedrooms: 2, maxBedrooms: 2, minFloors: 1, description: "Standard 2-bedroom home" },
+  "3bhk":   { label: "3 BHK",   minBedrooms: 3, maxBedrooms: 3, minFloors: 1, description: "Spacious 3-bedroom home" },
+  "4bhk":   { label: "4 BHK",   minBedrooms: 4, maxBedrooms: 4, minFloors: 1, description: "4-bedroom with study" },
+  "villa":  { label: "Villa",   minBedrooms: 4, maxBedrooms: 6, minFloors: 2, description: "Multi-floor luxury villa" },
+  "duplex": { label: "Duplex",  minBedrooms: 3, maxBedrooms: 5, minFloors: 2, description: "2-floor duplex residence" },
+};
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -153,6 +176,7 @@ function door(
 function generateWalls(
   rooms: LayoutRoom[],
   bx: number, by: number, bw: number, bd: number,
+  floor: number,
 ): WallSegment[] {
   const map = new Map<string, WallSegment>();
   const addEdge = (x1: number, y1: number, x2: number, y2: number, type: "external" | "internal") => {
@@ -161,11 +185,11 @@ function generateWalls(
     const key = `${r2(ax)},${r2(ay)},${r2(bx2)},${r2(by2)}`;
     const existing = map.get(key);
     if (existing) { map.set(key, { ...existing, type: "internal" }); }
-    else { map.set(key, { x1: r2(ax), y1: r2(ay), x2: r2(bx2), y2: r2(by2), type }); }
+    else { map.set(key, { x1: r2(ax), y1: r2(ay), x2: r2(bx2), y2: r2(by2), type, floor }); }
   };
 
   for (const r of rooms) {
-    if (r.floor !== 1) continue;
+    if (r.floor !== floor) continue;
     const ex = r2(r.x + r.width);
     const ey = r2(r.y + r.height);
     addEdge(r.x, r.y,  ex,  r.y,  Math.abs(r.y  - by)       < 0.05 ? "external" : "internal");
@@ -660,15 +684,17 @@ export function runLayout(params: {
     }
   }
 
-  // ── Walls, windows, adjacency ──────────────────────────────────────────────
-  const wallSegs     = generateWalls(rooms, bx, by, bw, bd);
-  walls.push(...wallSegs);
+  // ── Walls (all floors), windows, adjacency ────────────────────────────────
+  for (let f = 1; f <= floors; f++) {
+    walls.push(...generateWalls(rooms, bx, by, bw, bd, f));
+  }
 
-  const windows      = generateWindows(rooms, { x: bx, y: by, width: bw, height: bd });
+  const windows        = generateWindows(rooms, { x: bx, y: by, width: bw, height: bd });
   const adjacencyGraph = buildAdjacencyGraph(rooms);
+  const hallways       = rooms.filter((r) => r.zone === "corridor");
 
   return {
-    rooms, walls, stairs, doors, windows,
+    rooms, walls, hallways, stairs, doors, windows,
     buildableZone: { x: bx, y: by, width: bw, height: bd },
     adjacencyGraph, circulationNodes,
   };
