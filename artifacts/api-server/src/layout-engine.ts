@@ -1,48 +1,54 @@
 /**
- * Architectural Layout Engine v6 — Proportional Composition Engine
+ * Architectural Layout Engine v8 — Typology-driven, Column-Oriented Layout
  *
- * Core change over v5: ALL zones and rooms scale proportionally with the
- * buildable area. Fixed-size constants caused massive dead space on large plots.
+ * Key improvements over v7:
+ * 1. Overflow-safe zone sizing: zones scale to fit ANY buildable depth (no more rooms outside plot)
+ * 2. SE Kitchen column spans public+service zones — breaks horizontal band look
+ * 3. Open-plan vs split living/dining based on plot width
+ * 4. Dining room offset from living room top edge (staggered)
+ * 5. Typology scaling: room sizes proportional to plot, not fixed fractions
+ * 6. Staircase only placed on multi-floor buildings
+ * 7. Attached baths side-by-side with each bedroom
  *
- * Pipeline:
- *   Prompt → zones (% of bd) → rooms (% of bw) → stair core (central) →
- *   parking (forecourt) → upper floor (balcony + family lounge + master) →
- *   walls → windows → adjacency
+ * Layout concept (north-facing ground floor):
  *
- * Zone layout (top = front/road for north-facing):
- *   FORE  13% — parking + foyer + puja + powder toilet
- *   PUB   30% — living + dining + guest/family room
- *   SVC   22% — [utility+bath] | staircase(central) | [servant] | kitchen(SE)
- *   HALL   6% — circulation corridor / landing
- *   PRIV  29% — master bedroom + bedrooms + bath + closet  (fills remainder)
+ *   ┌──────────────────────────────────────────────────┐
+ *   │  Foyer │  Car Parking  │  Puja Room  │  Powder   │ ← FORE (foreH)
+ *   ├──────────────────────────────┬───────────────────┤
+ *   │                              │  Dining (offset)  │
+ *   │  Living Room  (full pubH)    ├───────────────────┤ ← PUB (pubH)
+ *   │                              │                   │
+ *   ├──────────────────────────────┤  Kitchen (SE col) │
+ *   │  Utility │ WC │ Stair │ Srvt │  spans pub+svc!   │ ← SVC (svcH)
+ *   ├──────────────────────────────┴───────────────────┤
+ *   │  Hallway / Corridor (full width)                 │ ← HALL (hallH)
+ *   ├──────────────────────────────────────────────────┤
+ *   │  Master Bed+Bath  │  Bed 2+Bath  │  Terrace      │ ← PRIV (privH)
+ *   └──────────────────────────────────────────────────┘
+ *                                          SOUTH/REAR
+ *
+ * Column widths: Living=62%westW, Kitchen(SE)=26%bw, Stair=15%westW
+ * Kitchen height: pubH×extension + svcH ≈ 3–4.5m (real Indian kitchen depth)
  */
 
 const WT = 0.23; // 230 mm masonry wall
 
-// ─── Zone depth fractions (sum to 1.0) ────────────────────────────────────────
-const FORE_F = 0.13;
-const PUB_F  = 0.30;
-const SVC_F  = 0.22;
-const HALL_F = 0.06;
-// PRIV fills remainder (≈ 0.29)
+// ─── Width fractions within buildable width ────────────────────────────────────
+const PARKING_WF = 0.38;
+const FOYER_WF   = 0.27;
+const LIVING_WF  = 0.62;  // fraction of WEST column for living room
+const SE_COL_WF  = 0.26;  // SE kitchen column fraction of total bw
+const STAIR_WF   = 0.16;  // fraction of west column for staircase
+const MASTER_WF  = 0.42;  // master bedroom fraction of bw
+const BED_WF     = 0.28;  // standard bedroom fraction of bw
 
-// ─── Room width fractions within buildable width ───────────────────────────────
-const PARKING_WF = 0.38; // car parking (right side of forecourt)
-const FOYER_WF   = 0.28; // entrance foyer (left side of forecourt)
-// puja  ≈ 0.10 (conditional), powder = fill
-
-const LIVING_WF  = 0.42; // living room
-const DINING_WF  = 0.25; // dining room
-// guest/family = fill
-
-const KITCHEN_WF = 0.22; // kitchen (SE corner, vastu)
-const STAIR_POS  = 0.40; // staircase left-edge at 40% of bw from left
-const STAIR_WF   = 0.15; // staircase width fraction
-// left of stair: utility + bath
-// right of stair: servant (fill)
-
-const MASTER_WF  = 0.38; // master bedroom (SW, vastu)
-const BED_WF     = 0.27; // regular bedroom width fraction
+// ─── Ideal zone depths in metres (12BHK baseline, scales with plot) ────────────
+const IDEAL_FORE = 2.0;
+const IDEAL_PUB  = 3.5;
+const IDEAL_SVC  = 2.8;
+const IDEAL_HALL = 1.0;
+const IDEAL_PRIV = 3.2;
+const IDEAL_TOTAL = IDEAL_FORE + IDEAL_PUB + IDEAL_SVC + IDEAL_HALL + IDEAL_PRIV; // 12.5m
 
 // ─── Public types ─────────────────────────────────────────────────────────────
 
@@ -138,265 +144,8 @@ function door(
   cx: number, cy: number,
   width: number, wall: "N" | "S" | "E" | "W",
   roomIdx: number,
-) {
+): void {
   doors.push({ cx: r2(cx), cy: r2(cy), width, wall, roomIdx });
-}
-
-// ─── Zone 0: Forecourt ────────────────────────────────────────────────────────
-// Front strip: Entrance Foyer | Puja Room | Powder Toilet | Car Parking
-// (for north-facing: parking on right/east side per vastu/driveway logic)
-
-function placeForecourt(
-  bx: number, by: number, bw: number, fH: number,
-  rooms: LayoutRoom[], doors: DoorSwing[],
-): void {
-  // Parking — right side of forecourt (driveway from road)
-  const parkW = r2(Math.max(3.0, bw * PARKING_WF));
-  const parkX = r2(bx + bw - parkW);
-  rooms.push(room("parking", "Car Parking", parkX, by, parkW, fH, 1, "parking"));
-
-  // Entry foyer — left-of-center (front main entrance)
-  const foyerW = r2(Math.max(1.8, bw * FOYER_WF));
-  const fIdx   = rooms.length;
-  rooms.push(room("foyer", "Entrance Foyer", bx, by, foyerW, fH, 1, "porch"));
-  door(doors, r2(bx + foyerW * 0.5), by, 1.1, "N", fIdx);
-
-  // Puja Room — NE corner (between foyer and powder/parking), conditional on width
-  const pujaW = bw >= 9 ? r2(clamp(bw * 0.10, 1.5, 2.5)) : 0;
-  if (pujaW > 0) {
-    const pujaX = r2(bx + foyerW + WT);
-    const pIdx  = rooms.length;
-    rooms.push(room("puja_room", "Puja Room", pujaX, by, pujaW, fH, 1, "public"));
-    door(doors, r2(pujaX + pujaW * 0.5), r2(by + fH), 0.75, "S", pIdx);
-  }
-
-  // Powder Toilet — fills gap between foyer/puja and parking
-  const takenW  = foyerW + (pujaW > 0 ? pujaW + WT : 0);
-  const powderX = r2(bx + takenW + WT);
-  const powderW = r2(parkX - powderX - WT);
-  if (powderW >= 1.0) {
-    const pwIdx = rooms.length;
-    rooms.push(room("bathroom", "Powder Toilet", powderX, by, powderW, fH, 1, "service"));
-    door(doors, powderX, r2(by + fH * 0.45), 0.75, "W", pwIdx);
-  }
-}
-
-// ─── Zone 1: Public ───────────────────────────────────────────────────────────
-// Ground: Living Room | Dining Room | Guest Bedroom / Family Room (fill)
-// Upper:  Family Lounge (left) | Master Bedroom (right)
-
-function placePublicZone(
-  bx: number, y: number, bw: number, pH: number,
-  floor: number, isUpper: boolean, numBeds: number,
-  rooms: LayoutRoom[], doors: DoorSwing[],
-): void {
-  if (isUpper) {
-    // Family Lounge (left) + Master Bedroom (right)
-    const loungeW = r2(Math.max(3.0, bw * 0.48));
-    const masterW = r2(bw - loungeW - WT);
-
-    const lIdx = rooms.length;
-    rooms.push(room("family_room", `Family Lounge (F${floor})`, bx, y, loungeW, pH, floor, "public"));
-    door(doors, bx, r2(y + pH * 0.4), 1.0, "W", lIdx);
-
-    if (masterW >= 2.5) {
-      const mIdx = rooms.length;
-      rooms.push(room("master_bedroom", `Master Bedroom (F${floor})`, r2(bx + loungeW + WT), y, masterW, pH, floor, "private"));
-      door(doors, r2(bx + loungeW + WT + masterW * 0.5), r2(y + pH), 0.9, "S", mIdx);
-    }
-    return;
-  }
-
-  // Ground floor
-  const livingW = r2(Math.max(3.0, bw * LIVING_WF));
-  const diningW = r2(Math.max(2.0, bw * DINING_WF));
-  const rightW  = r2(bw - livingW - diningW - 2 * WT);
-
-  const lIdx = rooms.length;
-  rooms.push(room("living_room", "Living Room", bx, y, livingW, pH, floor, "public"));
-  door(doors, bx, r2(y + pH * 0.35), 1.0, "W", lIdx);
-
-  const dIdx = rooms.length;
-  rooms.push(room("dining_room", "Dining Room", r2(bx + livingW + WT), y, diningW, pH, floor, "public"));
-  door(doors, r2(bx + livingW + WT + diningW * 0.5), r2(y + pH), 0.9, "S", dIdx);
-
-  if (rightW >= 2.4) {
-    const gName = numBeds >= 3 ? "Guest Bedroom" : "Family Room";
-    const gType = numBeds >= 3 ? "bedroom" : "family_room";
-    const gX    = r2(bx + livingW + diningW + 2 * WT);
-    const gW    = r2(bx + bw - gX); // fills to right edge
-    const gIdx  = rooms.length;
-    rooms.push(room(gType, gName, gX, y, gW, pH, floor, "public"));
-    door(doors, r2(gX + gW * 0.5), r2(y + pH), 0.9, "S", gIdx);
-  }
-}
-
-// ─── Zone 2: Service ──────────────────────────────────────────────────────────
-// [Utility + Bath] | STAIRCASE (central) | [Servant/Study fill] | Kitchen (SE)
-
-function placeServiceZone(
-  bx: number, y: number, bw: number, sH: number,
-  floor: number, isUpper: boolean,
-  stairX: number, stairW: number,
-  stairs: Staircase[], rooms: LayoutRoom[], doors: DoorSwing[],
-): void {
-  // Kitchen pinned to SE corner (vastu)
-  const kitchW = r2(Math.max(2.0, bw * KITCHEN_WF));
-  const kitchX = r2(bx + bw - kitchW);
-
-  // ── Left of staircase: Utility + Bath ──────────────────────────────────────
-  const leftW  = r2(stairX - bx - WT);
-
-  if (isUpper) {
-    // Upper floor: Attached Bath + Dressing/Study
-    const bathW  = r2(clamp(leftW * 0.50, 1.2, 3.0));
-    const dresW  = r2(leftW - bathW - WT);
-    if (bathW >= 1.2) {
-      const bIdx = rooms.length;
-      rooms.push(room("bathroom", `Attached Bath (F${floor})`, bx, y, bathW, sH, floor, "service"));
-      door(doors, r2(bx + bathW * 0.5), y, 0.75, "N", bIdx);
-    }
-    if (dresW >= 1.3) {
-      const dIdx = rooms.length;
-      rooms.push(room("study", `Dressing Room (F${floor})`, r2(bx + bathW + WT), y, dresW, sH, floor, "service"));
-      door(doors, r2(bx + bathW + WT), r2(y + sH * 0.4), 0.75, "W", dIdx);
-    }
-  } else {
-    // Ground floor: Utility + Bathroom
-    const utilW = r2(clamp(leftW * 0.55, 1.5, 4.5));
-    const bathW = r2(leftW - utilW - WT);
-    if (utilW >= 1.5) {
-      const uIdx = rooms.length;
-      rooms.push(room("utility", "Utility Room", bx, y, utilW, sH, floor, "service"));
-      door(doors, r2(bx + utilW * 0.5), y, 0.8, "N", uIdx);
-    }
-    if (bathW >= 1.2) {
-      const bIdx = rooms.length;
-      rooms.push(room("bathroom", "Toilet / Bath", r2(bx + utilW + WT), y, bathW, sH, floor, "service"));
-      door(doors, r2(bx + utilW + WT), r2(y + sH * 0.4), 0.75, "W", bIdx);
-    }
-  }
-
-  // ── Staircase (central) ────────────────────────────────────────────────────
-  rooms.push(room("staircase", isUpper ? `Staircase (F${floor})` : "Staircase",
-    stairX, y, stairW, sH, floor, "stair"));
-
-  // ── Right of staircase: Servant/Study fill ─────────────────────────────────
-  const rightStart  = r2(stairX + stairW + WT);
-  const servantW    = r2(kitchX - rightStart - WT);
-  if (servantW >= 1.5) {
-    const svName = isUpper ? `Study Room (F${floor})` : "Servant Room";
-    const svIdx  = rooms.length;
-    rooms.push(room("servant_room", svName, rightStart, y, servantW, sH, floor, "service"));
-    door(doors, r2(rightStart + servantW * 0.5), r2(y + sH), 0.8, "S", svIdx);
-  }
-
-  // ── Kitchen (SE corner) — ground floor only; upper floor gets WC/Powder ────
-  if (!isUpper) {
-    const kIdx = rooms.length;
-    rooms.push(room("kitchen", "Kitchen", kitchX, y, kitchW, sH, floor, "service"));
-    door(doors, r2(kitchX + kitchW * 0.5), y, 0.9, "N", kIdx);
-  } else {
-    const prIdx = rooms.length;
-    rooms.push(room("bathroom", `WC / Powder Room (F${floor})`, kitchX, y, kitchW, sH, floor, "service"));
-    door(doors, r2(kitchX + kitchW * 0.5), y, 0.75, "N", prIdx);
-  }
-}
-
-// ─── Zone 3: Hallway ──────────────────────────────────────────────────────────
-
-function placeHallway(
-  bx: number, y: number, bw: number, hH: number,
-  floor: number, isUpper: boolean,
-  rooms: LayoutRoom[],
-  circulationNodes: CirculationNode[],
-): void {
-  const label = isUpper ? `Landing (F${floor})` : "Hallway / Corridor";
-  rooms.push(room("corridor", label, bx, y, bw, hH, floor, "corridor"));
-  circulationNodes.push({
-    x: r2(bx + bw * 0.5), y: r2(y + hH * 0.5),
-    floor,
-    type: isUpper ? "landing" : "hallway",
-  });
-}
-
-// ─── Zone 4: Private ──────────────────────────────────────────────────────────
-// Ground: Master (SW) | Bedrooms | Master Bath | Walk-in Closet (fill)
-// Upper:  Bedrooms | Attached Bath | Rear Balcony/Terrace (fill)
-
-function placePrivateZone(
-  bx: number, y: number, bw: number, pH: number,
-  floor: number, isUpper: boolean,
-  numBedsHere: number,
-  firstBedNumber: number,
-  rooms: LayoutRoom[], doors: DoorSwing[],
-): void {
-  let x = bx;
-
-  if (!isUpper) {
-    // Master Bedroom (SW corner — leftmost, vastu south-west)
-    const mW   = r2(Math.max(2.8, bw * MASTER_WF));
-    const mIdx = rooms.length;
-    rooms.push(room("master_bedroom", "Master Bedroom", x, y, mW, pH, floor, "private"));
-    door(doors, r2(x + mW * 0.5), y, 0.9, "N", mIdx);
-    x = r2(x + mW + WT);
-
-    // Additional ground-floor bedrooms
-    for (let i = 1; i < numBedsHere; i++) {
-      const bW   = r2(Math.max(2.5, bw * BED_WF));
-      const rem  = r2(bx + bw - x);
-      if (rem < bW + 1.5) break;
-      const bIdx = rooms.length;
-      rooms.push(room("bedroom", `Bedroom ${firstBedNumber + i}`, x, y, bW, pH, floor, "private"));
-      door(doors, r2(x + bW * 0.5), y, 0.9, "N", bIdx);
-      x = r2(x + bW + WT);
-    }
-
-    // Master Bath
-    const mbW = r2(Math.max(1.2, bw * 0.12));
-    const rem1 = r2(bx + bw - x);
-    if (rem1 >= mbW + 1.0) {
-      const mbIdx = rooms.length;
-      rooms.push(room("bathroom", "Master Bath", x, y, mbW, pH, floor, "service"));
-      door(doors, x, r2(y + pH * 0.4), 0.75, "W", mbIdx);
-      x = r2(x + mbW + WT);
-    }
-
-    // Walk-in Closet / fill
-    const closetW = r2(bx + bw - x);
-    if (closetW >= 1.5) {
-      rooms.push(room("walk_in_closet", "Walk-in Closet", x, y, closetW, pH, floor, "private"));
-    }
-    return;
-  }
-
-  // Upper floor private zone: Bedrooms + Attached Bath + Rear Balcony/Terrace
-  for (let i = 0; i < numBedsHere; i++) {
-    const bW   = r2(Math.max(2.5, bw * BED_WF));
-    const rem  = r2(bx + bw - x);
-    if (rem < bW + 1.5) break;
-    const n    = firstBedNumber + i;
-    const bIdx = rooms.length;
-    rooms.push(room("bedroom", `Bedroom ${n} (F${floor})`, x, y, bW, pH, floor, "private"));
-    door(doors, r2(x + bW * 0.5), y, 0.9, "N", bIdx);
-    x = r2(x + bW + WT);
-  }
-
-  // Attached bathroom for upper bedrooms
-  const ubW = r2(Math.max(1.2, bw * 0.12));
-  const rem2 = r2(bx + bw - x);
-  if (rem2 >= ubW + 1.0) {
-    const ubIdx = rooms.length;
-    rooms.push(room("bathroom", `Bathroom (F${floor})`, x, y, ubW, pH, floor, "service"));
-    door(doors, x, r2(y + pH * 0.4), 0.75, "W", ubIdx);
-    x = r2(x + ubW + WT);
-  }
-
-  // Rear Balcony / Open Terrace (fill)
-  const terrW = r2(bx + bw - x);
-  if (terrW >= 1.5) {
-    rooms.push(room("balcony", `Open Terrace (F${floor})`, x, y, terrW, pH, floor, "porch"));
-  }
 }
 
 // ─── Wall Generation ──────────────────────────────────────────────────────────
@@ -405,9 +154,10 @@ function generateWalls(
   rooms: LayoutRoom[],
   bx: number, by: number, bw: number, bd: number,
 ): WallSegment[] {
-  const map    = new Map<string, WallSegment>();
+  const map = new Map<string, WallSegment>();
   const addEdge = (x1: number, y1: number, x2: number, y2: number, type: "external" | "internal") => {
-    const [ax, ay, bx2, by2] = x1 < x2 || (x1 === x2 && y1 < y2) ? [x1, y1, x2, y2] : [x2, y2, x1, y1];
+    const [ax, ay, bx2, by2] = x1 < x2 || (x1 === x2 && y1 < y2)
+      ? [x1, y1, x2, y2] : [x2, y2, x1, y1];
     const key = `${r2(ax)},${r2(ay)},${r2(bx2)},${r2(by2)}`;
     const existing = map.get(key);
     if (existing) { map.set(key, { ...existing, type: "internal" }); }
@@ -418,10 +168,10 @@ function generateWalls(
     if (r.floor !== 1) continue;
     const ex = r2(r.x + r.width);
     const ey = r2(r.y + r.height);
-    addEdge(r.x, r.y,  ex,  r.y,  Math.abs(r.y - by)        < 0.05 ? "external" : "internal");
-    addEdge(r.x, ey,   ex,  ey,   Math.abs(ey - (by + bd))   < 0.05 ? "external" : "internal");
-    addEdge(r.x, r.y,  r.x, ey,   Math.abs(r.x - bx)         < 0.05 ? "external" : "internal");
-    addEdge(ex,  r.y,  ex,  ey,   Math.abs(ex - (bx + bw))   < 0.05 ? "external" : "internal");
+    addEdge(r.x, r.y,  ex,  r.y,  Math.abs(r.y  - by)       < 0.05 ? "external" : "internal");
+    addEdge(r.x, ey,   ex,  ey,   Math.abs(ey   - (by + bd)) < 0.05 ? "external" : "internal");
+    addEdge(r.x, r.y,  r.x, ey,   Math.abs(r.x  - bx)        < 0.05 ? "external" : "internal");
+    addEdge(ex,  r.y,  ex,  ey,   Math.abs(ex   - (bx + bw)) < 0.05 ? "external" : "internal");
   }
   return [...map.values()];
 }
@@ -432,7 +182,7 @@ function generateWindows(
   rooms: LayoutRoom[],
   bz: { x: number; y: number; width: number; height: number },
 ): WindowOpening[] {
-  const SNAP  = 0.15;
+  const SNAP  = 0.20;
   const INSET = 0.15;
   const wins: WindowOpening[] = [];
 
@@ -445,8 +195,8 @@ function generateWindows(
 
     if (Math.abs(r.y  - bz.y) < SNAP) wins.push({ x1: r.x + r.width * INSET, y1: r.y,  x2: r.x + r.width * (1 - INSET), y2: r.y,  wall: "N", floor: r.floor });
     if (Math.abs(rB   - bB)   < SNAP) wins.push({ x1: r.x + r.width * INSET, y1: rB,   x2: r.x + r.width * (1 - INSET), y2: rB,   wall: "S", floor: r.floor });
-    if (Math.abs(r.x  - bz.x) < SNAP) wins.push({ x1: r.x, y1: r.y + r.height * INSET,  x2: r.x, y2: r.y + r.height * (1 - INSET),  wall: "W", floor: r.floor });
-    if (Math.abs(rR   - bR)   < SNAP) wins.push({ x1: rR,  y1: r.y + r.height * INSET,  x2: rR,  y2: r.y + r.height * (1 - INSET),  wall: "E", floor: r.floor });
+    if (Math.abs(r.x  - bz.x) < SNAP) wins.push({ x1: r.x, y1: r.y + r.height * INSET, x2: r.x, y2: r.y + r.height * (1 - INSET), wall: "W", floor: r.floor });
+    if (Math.abs(rR   - bR)   < SNAP) wins.push({ x1: rR,  y1: r.y + r.height * INSET, x2: rR,  y2: r.y + r.height * (1 - INSET), wall: "E", floor: r.floor });
   }
   return wins;
 }
@@ -490,40 +240,65 @@ export function runLayout(params: {
   numBedrooms?: number;
 }): LayoutResult {
   const { plotW, plotD, setbackFront, setbackRear, setbackSide, floors } = params;
-  const numBeds = params.numBedrooms ?? (floors >= 2 ? 3 : 2);
+  const numBeds  = params.numBedrooms ?? (floors >= 2 ? 3 : 2);
   const isDuplex = floors > 1;
 
+  // ── Buildable zone ─────────────────────────────────────────────────────────
   const bx = setbackSide;
   const by = setbackFront;
   const bw = r2(plotW - setbackSide * 2);
   const bd = r2(plotD - setbackFront - setbackRear);
 
-  // ── Proportional zone depths (no fixed constants — scales with plot) ────────
-  const foreH = r2(clamp(bd * FORE_F, 1.5, 4.0));
-  const pubH  = r2(clamp(bd * PUB_F,  3.0, 9.0));
-  const svcH  = r2(clamp(bd * SVC_F,  2.5, 7.0));
-  const hallH = r2(clamp(bd * HALL_F, 1.0, 2.0));
-  const usedD = foreH + pubH + svcH + hallH + 4 * WT;
-  const privH = r2(Math.max(2.5, bd - usedD)); // fills remainder = zero dead space
+  // ── Overflow-safe zone heights ─────────────────────────────────────────────
+  // Scale all zones proportionally so they ALWAYS fit within bd.
+  // No minimum clamp can exceed the available depth.
+  const nWalls   = 4;                         // walls between 5 zones
+  const bdUsable = r2(bd - nWalls * WT);      // depth available for rooms
+  const rawScale = bdUsable / IDEAL_TOTAL;    // how much to scale ideal depths
+  const scale    = Math.min(1.0, rawScale);   // don't expand beyond ideal on large plots
 
-  // ── Central staircase position ────────────────────────────────────────────
-  const stairW = r2(Math.max(1.35, bw * STAIR_WF));
-  const stairX = r2(bx + clamp(bw * STAIR_POS, 3.0, bw - stairW - 4.0));
+  // Raw proportional heights
+  let foreH = r2(IDEAL_FORE * scale);
+  let pubH  = r2(IDEAL_PUB  * scale);
+  let svcH  = r2(IDEAL_SVC  * scale);
+  let hallH = r2(IDEAL_HALL * scale);
+  // Private fills the remainder (can be bigger than ideal on large plots)
+  let privH = r2(bdUsable - foreH - pubH - svcH - hallH);
 
-  // Zone Y coordinates
+  // Absolute floor: private zone must be at least 2.0m (squeeze others a bit)
+  if (privH < 2.0) {
+    const deficit = 2.0 - privH;
+    // Shave proportionally from public+service (they're typically largest)
+    const totalPS = pubH + svcH;
+    pubH  = r2(pubH  - deficit * (pubH  / totalPS));
+    svcH  = r2(svcH  - deficit * (svcH  / totalPS));
+    privH = r2(bdUsable - foreH - pubH - svcH - hallH);
+  }
+
+  // ── Column widths ──────────────────────────────────────────────────────────
+  // SE kitchen column on the east side (vastu: kitchen in SE corner)
+  const seColW = r2(clamp(bw * SE_COL_WF, 2.2, 4.0));
+  const westW  = r2(bw - seColW - WT);      // west side: living + service rooms
+  const eastX  = r2(bx + westW + WT);       // left edge of SE column
+
+  // Staircase (only for multi-floor)
+  const stairW = r2(clamp(westW * STAIR_WF, 1.35, 2.5));
+  const stairX = r2(bx + westW * 0.42);    // ~42% into west side
+
+  // ── Y coordinates ─────────────────────────────────────────────────────────
   const foreY  = by;
   const pubY   = r2(foreY  + foreH  + WT);
   const svcY   = r2(pubY   + pubH   + WT);
   const hallY  = r2(svcY   + svcH   + WT);
   const privY  = r2(hallY  + hallH  + WT);
 
-  const rooms:            LayoutRoom[]     = [];
-  const walls:            WallSegment[]    = [];
-  const stairs:           Staircase[]      = [];
-  const doors:            DoorSwing[]      = [];
-  const circulationNodes: CirculationNode[] = [];
+  const rooms:             LayoutRoom[]      = [];
+  const walls:             WallSegment[]     = [];
+  const stairs:            Staircase[]       = [];
+  const doors:             DoorSwing[]       = [];
+  const circulationNodes:  CirculationNode[] = [];
 
-  // ── Staircase structure (shared across floors) ────────────────────────────
+  // ── Staircase core (shared Y position across all floors) ──────────────────
   if (isDuplex) {
     stairs.push({
       x: stairX, y: svcY, width: stairW, height: svcH,
@@ -533,61 +308,360 @@ export function runLayout(params: {
 
   circulationNodes.push({ x: r2(bx + bw * 0.5), y: foreY, floor: 1, type: "entry" });
 
-  // ═════════════════════════════════════════════════════════════════════════
+  // ═══════════════════════════════════════════════════════════════════════════
   // GROUND FLOOR
-  // ═════════════════════════════════════════════════════════════════════════
+  // ═══════════════════════════════════════════════════════════════════════════
 
-  placeForecourt(bx, foreY, bw, foreH, rooms, doors);
-  placePublicZone(bx, pubY, bw, pubH, 1, false, numBeds, rooms, doors);
-  placeServiceZone(bx, svcY, bw, svcH, 1, false, stairX, stairW, stairs, rooms, doors);
-  placeHallway(bx, hallY, bw, hallH, 1, false, rooms, circulationNodes);
+  // ── Row 1: Forecourt (parking + foyer + puja + powder toilet) ─────────────
+  {
+    // Parking — east side of forecourt (driveway from road)
+    const parkW = r2(clamp(bw * PARKING_WF, 2.8, 5.0));
+    const parkX = r2(bx + bw - parkW);
+    rooms.push(room("parking", "Car Parking", parkX, foreY, parkW, foreH, 1, "parking"));
 
-  // Bedroom distribution for ground floor private zone
-  // - isDuplex: master is on upper floor; GF private gets extra beds for 4BHK+
-  // - single: all beds in GF private zone
-  const bedsInGFPrivate = isDuplex
-    ? Math.max(0, Math.floor(numBeds / 2) - 1) // 3BHK→0, 4BHK→1, 5BHK→1
-    : numBeds;
+    // Entrance Foyer — main entrance, west side
+    const foyerW = r2(clamp(bw * FOYER_WF, 1.8, 3.5));
+    const fIdx   = rooms.length;
+    rooms.push(room("foyer", "Entrance Foyer", bx, foreY, foyerW, foreH, 1, "porch"));
+    door(doors, r2(bx + foyerW * 0.5), foreY, 1.1, "N", fIdx);
 
-  if (!isDuplex || bedsInGFPrivate > 0) {
-    placePrivateZone(bx, privY, bw, privH, 1, false, bedsInGFPrivate, 1, rooms, doors);
-  } else {
-    // GF private zone becomes puja / open terrace for basic duplex
-    rooms.push(room("porch", "Open Terrace / Garden", bx, privY, bw, privH, 1, "porch"));
-  }
-
-  // ═════════════════════════════════════════════════════════════════════════
-  // UPPER FLOORS
-  // ═════════════════════════════════════════════════════════════════════════
-
-  for (let f = 2; f <= floors; f++) {
-    // Front balcony (faces road — street-facing elevation)
-    const balW  = r2(clamp(bw * 0.60, 3.0, bw));
-    const terrW = r2(bw - balW - WT);
-    rooms.push(room("balcony", `Front Balcony (F${f})`, bx, foreY, balW, foreH, f, "porch"));
-    if (terrW >= 1.5) {
-      rooms.push(room("open_terrace", `Open Terrace (F${f})`, r2(bx + balW + WT), foreY, terrW, foreH, f, "porch"));
+    // Puja Room — NE corner (vastu: NE is sacred), only on wider plots
+    const pujaW = bw >= 9.0 ? r2(clamp(bw * 0.10, 1.4, 2.5)) : 0;
+    if (pujaW > 0) {
+      const pujaX = r2(bx + foyerW + WT);
+      const pIdx  = rooms.length;
+      rooms.push(room("puja_room", "Puja Room", pujaX, foreY, pujaW, foreH, 1, "public"));
+      door(doors, r2(pujaX + pujaW * 0.5), r2(foreY + foreH), 0.75, "S", pIdx);
     }
 
-    // Public zone: Family Lounge + Master Bedroom
-    placePublicZone(bx, pubY, bw, pubH, f, true, numBeds, rooms, doors);
+    // Powder Toilet — fills gap between foyer/puja and parking
+    const takenW  = foyerW + (pujaW > 0 ? pujaW + WT : 0);
+    const powderX = r2(bx + takenW + WT);
+    const powderW = r2(parkX - powderX - WT);
+    if (powderW >= 1.0) {
+      const pwIdx = rooms.length;
+      rooms.push(room("bathroom", "Powder Toilet", powderX, foreY, powderW, foreH, 1, "service"));
+      door(doors, powderX, r2(foreY + foreH * 0.5), 0.75, "W", pwIdx);
+    }
+  }
 
-    // Service zone: Attached Baths + Staircase + Study + Kitchen
-    placeServiceZone(bx, svcY, bw, svcH, f, true, stairX, stairW, stairs, rooms, doors);
-    circulationNodes.push({ x: r2(stairX + stairW * 0.5), y: r2(svcY + svcH * 0.5), floor: f, type: "stairhead" });
+  // ── Kitchen (SE column) — spans pubH extension + svcH ─────────────────────
+  // The kitchen is taller than any single zone: it rises from the lower part of
+  // the public zone all the way down to the bottom of the service zone.
+  // This breaks the horizontal band look and creates the non-uniform column effect.
+  const kitchExt = r2(clamp(pubH * 0.50, 1.2, 2.0)); // how far kitchen extends UP into pubZone
+  const kitchY   = r2(pubY + pubH - kitchExt);         // kitchen top Y (within public zone)
+  const kitchH   = r2(kitchExt + WT + svcH);           // kitchen total height (spans 2 zones)
+  {
+    const kIdx = rooms.length;
+    rooms.push(room("kitchen", "Kitchen", eastX, kitchY, seColW, kitchH, 1, "service"));
+    // Main door from corridor (south)
+    door(doors, r2(eastX + seColW * 0.5), r2(kitchY + kitchH), 0.9, "S", kIdx);
+    // Service window from dining (west wall of kitchen, upper portion)
+    door(doors, eastX, r2(kitchY + kitchH * 0.35), 0.8, "W", kIdx);
+  }
 
-    // Landing
-    placeHallway(bx, hallY, bw, hallH, f, true, rooms, circulationNodes);
+  // ── Row 2 (West): Public zone — living room (+ dining on wider plots) ───────
+  {
+    const useOpenPlan = westW < 5.5; // combined living/dining on narrow plots
 
-    // Upper private zone: remaining bedrooms + bath + rear terrace
-    // numBeds - 1 (guest in GF public) - bedsInGFPrivate - 1 (master in UF public)
-    const bedsUFPrivate = Math.max(0, numBeds - (numBeds >= 3 ? 1 : 0) - bedsInGFPrivate - 1);
-    const firstBedNum   = bedsInGFPrivate > 0 ? bedsInGFPrivate + 2 : 2;
-    placePrivateZone(bx, privY, bw, privH, f, true, bedsUFPrivate, firstBedNum, rooms, doors);
+    if (useOpenPlan) {
+      // Small plot: combined open-plan living/dining (full westW × pubH)
+      const lIdx = rooms.length;
+      rooms.push(room("living_room", "Living / Dining", bx, pubY, westW, pubH, 1, "public"));
+      door(doors, bx, r2(pubY + pubH * 0.4), 1.0, "W", lIdx);
+    } else {
+      // Larger plot: separate living + dining with staggered top edges
+      const livingW = r2(westW * LIVING_WF);
+      const diningW = r2(westW - livingW - WT);
+
+      // Living Room — full pubH (dominant front room)
+      const lIdx = rooms.length;
+      rooms.push(room("living_room", "Living Room", bx, pubY, livingW, pubH, 1, "public"));
+      door(doors, bx, r2(pubY + pubH * 0.4), 1.0, "W", lIdx);
+
+      // Dining Room — lower 72% of pubH (offset from top, staggered height)
+      if (diningW >= 1.8) {
+        const diningH = r2(pubH * 0.72);
+        const diningY = r2(pubY + pubH * 0.28); // 28% lower than living room top
+        const dIdx    = rooms.length;
+        rooms.push(room("dining_room", "Dining Room", r2(bx + livingW + WT), diningY, diningW, diningH, 1, "public"));
+        door(doors, r2(bx + livingW + WT), r2(diningY + diningH * 0.45), 0.9, "W", dIdx);
+      }
+    }
+
+    // SE top niche (above kitchen, within public zone) — breakfast counter or family niche
+    if (kitchExt >= 1.2) {
+      const nicheH = r2(pubH - kitchExt - WT * 0.5);
+      if (nicheH >= 1.1) {
+        rooms.push(room("niche", "Breakfast Counter", eastX, pubY, seColW, nicheH, 1, "public"));
+      }
+    }
+  }
+
+  // ── Row 3 (West): Service zone — utility, WC, staircase, servant ──────────
+  // Note: eastX to bx+bw is occupied by Kitchen (already placed above)
+  {
+    let sx = bx;
+
+    if (isDuplex) {
+      // Staircase — placed first (central position in west strip)
+      rooms.push(room("staircase", "Staircase", stairX, svcY, stairW, svcH, 1, "stair"));
+
+      // Utility — left of staircase
+      const utilW = r2(stairX - bx - WT);
+      if (utilW >= 1.4) {
+        const bathSplit = r2(utilW * 0.52);
+        const bathW     = r2(utilW - bathSplit - WT);
+        const uIdx = rooms.length;
+        rooms.push(room("utility", "Utility Room", bx, svcY, bathSplit, svcH, 1, "service"));
+        door(doors, r2(bx + bathSplit * 0.5), svcY, 0.8, "N", uIdx);
+        if (bathW >= 1.0) {
+          const bIdx = rooms.length;
+          rooms.push(room("bathroom", "Toilet / Bath", r2(bx + bathSplit + WT), svcY, bathW, svcH, 1, "service"));
+          door(doors, r2(bx + bathSplit + WT), r2(svcY + svcH * 0.45), 0.75, "W", bIdx);
+        }
+      }
+
+      // Servant room / storage — right of staircase to eastX
+      const srvStart = r2(stairX + stairW + WT);
+      const srvW     = r2(eastX - srvStart - WT);
+      if (srvW >= 1.3) {
+        const svIdx = rooms.length;
+        rooms.push(room("servant_room", "Servant Room", srvStart, svcY, srvW, svcH, 1, "service"));
+        door(doors, r2(srvStart + srvW * 0.5), r2(svcY + svcH), 0.8, "S", svIdx);
+      }
+    } else {
+      // Single floor: no staircase — utility + WC filling west service strip
+      const svcW = r2(eastX - bx - WT);
+      const utilW = r2(svcW * 0.55);
+      const wcW   = r2(svcW - utilW - WT);
+
+      if (utilW >= 1.4) {
+        const uIdx = rooms.length;
+        rooms.push(room("utility", "Utility Room", bx, svcY, utilW, svcH, 1, "service"));
+        door(doors, r2(bx + utilW * 0.5), svcY, 0.8, "N", uIdx);
+        sx = r2(bx + utilW + WT);
+      }
+      if (wcW >= 1.1) {
+        const wIdx = rooms.length;
+        rooms.push(room("bathroom", "Common Bath", sx, svcY, wcW, svcH, 1, "service"));
+        door(doors, sx, r2(svcY + svcH * 0.45), 0.75, "W", wIdx);
+        sx = r2(sx + wcW + WT);
+      }
+      // Fill any gap between WC and kitchen with storage
+      const fillW = r2(eastX - sx - WT);
+      if (fillW >= 1.2) {
+        rooms.push(room("storage", "Storage", sx, svcY, fillW, svcH, 1, "service"));
+      }
+    }
+  }
+
+  // ── Row 4: Corridor / Hallway (full width) ────────────────────────────────
+  {
+    rooms.push(room("corridor", "Hallway / Corridor", bx, hallY, bw, hallH, 1, "corridor"));
+    circulationNodes.push({
+      x: r2(bx + bw * 0.5), y: r2(hallY + hallH * 0.5), floor: 1, type: "hallway",
+    });
+  }
+
+  // ── Row 5: Private zone — master bedroom + additional bedrooms ────────────
+  {
+    let px = bx;
+
+    if (!isDuplex) {
+      // Single floor: all bedrooms here
+      // Master Bedroom (SW vastu corner — largest room)
+      const masterW = r2(clamp(bw * MASTER_WF, 3.0, 5.5));
+      const mIdx = rooms.length;
+      rooms.push(room("master_bedroom", "Master Bedroom", px, privY, masterW, privH, 1, "private"));
+      door(doors, r2(px + masterW * 0.5), privY, 0.9, "N", mIdx);
+      px = r2(px + masterW + WT);
+
+      // Master Bath — side-by-side with master bedroom
+      const mbW = r2(clamp(masterW * 0.38, 1.2, 2.2));
+      if (mbW >= 1.2 && r2(bx + bw - px) >= mbW + 1.0) {
+        const mbIdx = rooms.length;
+        rooms.push(room("bathroom", "Master Bath", px, privY, mbW, privH, 1, "service"));
+        door(doors, px, r2(privY + privH * 0.45), 0.75, "W", mbIdx);
+        px = r2(px + mbW + WT);
+      }
+
+      // Additional bedrooms: [Bed N + Bath N] pairs
+      for (let i = 2; i <= numBeds; i++) {
+        const bedW  = r2(clamp(bw * BED_WF, 2.5, 4.0));
+        const bathW = r2(clamp(bedW * 0.40, 1.1, 1.8));
+        const unitW = r2(bedW + WT + bathW);
+        const rem   = r2(bx + bw - px);
+        if (rem < unitW + 0.8) break;
+
+        const bIdx = rooms.length;
+        rooms.push(room("bedroom", `Bedroom ${i}`, px, privY, bedW, privH, 1, "private"));
+        door(doors, r2(px + bedW * 0.5), privY, 0.9, "N", bIdx);
+        const baIdx = rooms.length;
+        rooms.push(room("bathroom", `Bath ${i}`, r2(px + bedW + WT), privY, bathW, privH, 1, "service"));
+        door(doors, r2(px + bedW + WT), r2(privY + privH * 0.45), 0.75, "W", baIdx);
+        px = r2(px + unitW + WT);
+      }
+
+      // Walk-in Closet / dressing area — fill remaining width
+      const closetW = r2(bx + bw - px);
+      if (closetW >= 1.2) {
+        rooms.push(room("walk_in_closet", "Walk-in Closet", px, privY, closetW, privH, 1, "private"));
+      }
+    } else {
+      // Duplex ground floor: bedrooms for 4BHK+ only; otherwise open terrace / garden
+      const bedsInGF = Math.max(0, numBeds - 3); // 3BHK→0, 4BHK→1, 5BHK→2
+
+      if (bedsInGF === 0) {
+        // Standard duplex GF: open terrace / puja area / garden
+        rooms.push(room("porch", "Open Terrace / Garden", bx, privY, bw, privH, 1, "porch"));
+      } else {
+        // Extra bedrooms on GF
+        for (let i = 1; i <= bedsInGF; i++) {
+          const bedW  = r2(clamp(bw * BED_WF, 2.5, 4.0));
+          const bathW = r2(clamp(bedW * 0.40, 1.1, 1.8));
+          const unitW = r2(bedW + WT + bathW);
+          const rem   = r2(bx + bw - px);
+          if (rem < unitW + 0.8) break;
+
+          const bIdx = rooms.length;
+          rooms.push(room("bedroom", `Bedroom ${i}`, px, privY, bedW, privH, 1, "private"));
+          door(doors, r2(px + bedW * 0.5), privY, 0.9, "N", bIdx);
+          const baIdx = rooms.length;
+          rooms.push(room("bathroom", `Bath ${i}`, r2(px + bedW + WT), privY, bathW, privH, 1, "service"));
+          door(doors, r2(px + bedW + WT), r2(privY + privH * 0.45), 0.75, "W", baIdx);
+          px = r2(px + unitW + WT);
+        }
+        // Rear terrace fills remaining
+        const terrW = r2(bx + bw - px);
+        if (terrW >= 1.5) {
+          rooms.push(room("porch", "Rear Terrace", px, privY, terrW, privH, 1, "porch"));
+        }
+      }
+    }
+  }
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // UPPER FLOORS (duplex / villa)
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  for (let f = 2; f <= floors; f++) {
+
+    // ── Front: Balcony + Open Terrace ────────────────────────────────────────
+    {
+      const balW  = r2(clamp(bw * 0.58, 3.0, bw * 0.75));
+      const terrW = r2(bw - balW - WT);
+      rooms.push(room("balcony", `Front Balcony (F${f})`, bx, foreY, balW, foreH, f, "porch"));
+      if (terrW >= 1.5) {
+        rooms.push(room("open_terrace", `Open Terrace (F${f})`, r2(bx + balW + WT), foreY, terrW, foreH, f, "porch"));
+      }
+    }
+
+    // ── Public zone: Family Lounge (W) + Master Bedroom (E, spans SE col too) ─
+    {
+      // Master bedroom occupies the full east side + SE column = wider room
+      const masterW = r2(clamp(bw * MASTER_WF + seColW * 0.7, 3.5, 6.5));
+      const loungeW = r2(bw - masterW - WT);
+
+      const lIdx = rooms.length;
+      rooms.push(room("family_room", `Family Lounge (F${f})`, bx, pubY, loungeW, pubH, f, "public"));
+      door(doors, bx, r2(pubY + pubH * 0.4), 1.0, "W", lIdx);
+
+      if (masterW >= 2.8) {
+        const mIdx = rooms.length;
+        rooms.push(room("master_bedroom", `Master Bedroom (F${f})`, r2(bx + loungeW + WT), pubY, masterW, pubH, f, "private"));
+        door(doors, r2(bx + loungeW + WT + masterW * 0.5), r2(pubY + pubH), 0.9, "S", mIdx);
+      }
+    }
+
+    // ── Service zone: Attached Bath + Staircase + Dressing + WC/Powder ───────
+    {
+      // Staircase — central
+      rooms.push(room("staircase", `Staircase (F${f})`, stairX, svcY, stairW, svcH, f, "stair"));
+      circulationNodes.push({
+        x: r2(stairX + stairW * 0.5), y: r2(svcY + svcH * 0.5), floor: f, type: "stairhead",
+      });
+
+      // Attached Bath — left of staircase
+      const leftW  = r2(stairX - bx - WT);
+      const bathW  = r2(clamp(leftW * 0.55, 1.2, 3.0));
+      const dresW  = r2(leftW - bathW - WT);
+      if (bathW >= 1.2) {
+        const bIdx = rooms.length;
+        rooms.push(room("bathroom", `Attached Bath (F${f})`, bx, svcY, bathW, svcH, f, "service"));
+        door(doors, r2(bx + bathW * 0.5), svcY, 0.75, "N", bIdx);
+      }
+      if (dresW >= 1.3) {
+        const dIdx = rooms.length;
+        rooms.push(room("study", `Dressing Room (F${f})`, r2(bx + bathW + WT), svcY, dresW, svcH, f, "service"));
+        door(doors, r2(bx + bathW + WT), r2(svcY + svcH * 0.4), 0.75, "W", dIdx);
+      }
+
+      // Right of staircase: Study / WC fill (east portion)
+      const rStart = r2(stairX + stairW + WT);
+      const rWidth = r2(bx + bw - rStart);
+      if (rWidth >= 2.0) {
+        const wcW   = r2(clamp(rWidth * 0.45, 1.2, 2.5));
+        const studW = r2(rWidth - wcW - WT);
+        if (wcW >= 1.2) {
+          const wIdx = rooms.length;
+          rooms.push(room("bathroom", `WC / Powder Room (F${f})`, r2(bx + bw - wcW), svcY, wcW, svcH, f, "service"));
+          door(doors, r2(bx + bw - wcW + wcW * 0.5), svcY, 0.75, "N", wIdx);
+        }
+        if (studW >= 1.4) {
+          const sIdx = rooms.length;
+          rooms.push(room("study", `Study Room (F${f})`, rStart, svcY, studW, svcH, f, "service"));
+          door(doors, r2(rStart + studW * 0.5), r2(svcY + svcH), 0.8, "S", sIdx);
+        }
+      } else if (rWidth >= 1.3) {
+        rooms.push(room("bathroom", `WC / Powder Room (F${f})`, rStart, svcY, rWidth, svcH, f, "service"));
+      }
+    }
+
+    // ── Landing (full width) ──────────────────────────────────────────────────
+    {
+      rooms.push(room("corridor", `Landing (F${f})`, bx, hallY, bw, hallH, f, "corridor"));
+      circulationNodes.push({
+        x: r2(bx + bw * 0.5), y: r2(hallY + hallH * 0.5), floor: f, type: "landing",
+      });
+    }
+
+    // ── Upper private zone: remaining bedrooms + baths + rear terrace ─────────
+    {
+      // numBeds - 1 (guest in GF public) - bedsInGF - 1 (master in UF public)
+      const bedsInGF     = Math.max(0, numBeds - 3);
+      const bedsUF       = Math.max(0, numBeds - bedsInGF - 1); // exclude master (in public)
+      const firstBedNum  = bedsInGF + 2;
+      let px = bx;
+
+      for (let i = 0; i < bedsUF; i++) {
+        const bedW  = r2(clamp(bw * BED_WF, 2.5, 4.2));
+        const bathW = r2(clamp(bedW * 0.40, 1.1, 1.8));
+        const unitW = r2(bedW + WT + bathW);
+        const rem   = r2(bx + bw - px);
+        if (rem < unitW + 0.8) break;
+
+        const n    = firstBedNum + i;
+        const bIdx = rooms.length;
+        rooms.push(room("bedroom", `Bedroom ${n} (F${f})`, px, privY, bedW, privH, f, "private"));
+        door(doors, r2(px + bedW * 0.5), privY, 0.9, "N", bIdx);
+        const baIdx = rooms.length;
+        rooms.push(room("bathroom", `Bath ${n} (F${f})`, r2(px + bedW + WT), privY, bathW, privH, f, "service"));
+        door(doors, r2(px + bedW + WT), r2(privY + privH * 0.45), 0.75, "W", baIdx);
+        px = r2(px + unitW + WT);
+      }
+
+      // Rear Balcony / Open Terrace — fills remaining width
+      const terrW = r2(bx + bw - px);
+      if (terrW >= 1.5) {
+        rooms.push(room("balcony", `Rear Terrace (F${f})`, px, privY, terrW, privH, f, "porch"));
+      }
+    }
   }
 
   // ── Walls, windows, adjacency ──────────────────────────────────────────────
-  const wallSegs   = generateWalls(rooms, bx, by, bw, bd);
+  const wallSegs     = generateWalls(rooms, bx, by, bw, bd);
   walls.push(...wallSegs);
 
   const windows      = generateWindows(rooms, { x: bx, y: by, width: bw, height: bd });

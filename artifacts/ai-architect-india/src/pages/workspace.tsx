@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Layout } from "@/components/layout";
 import { useGenerateArchitecture, useListGenerations, getListGenerationsQueryKey } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
-import { Loader2, Zap, History, Layers, ChevronRight, RotateCcw, AlertTriangle, Box, Map, GitBranch } from "lucide-react";
+import { Loader2, Zap, History, Layers, ChevronRight, RotateCcw, AlertTriangle, Box, Map, GitBranch, Pencil, MousePointer } from "lucide-react";
 import { ThreeViewer } from "@/components/ThreeViewer";
 
 // ─── Types (mirrors layout-engine.ts) ────────────────────────────────────────
@@ -239,6 +239,25 @@ function StairBlock({ x, y, w, h, isUpper = false }: { x: number; y: number; w: 
   );
 }
 
+// ─── North arrow ──────────────────────────────────────────────────────────────
+
+function NorthArrow({ x, y, size = 22 }: { x: number; y: number; size?: number }) {
+  const hs = size / 2;
+  return (
+    <g transform={`translate(${x},${y})`}>
+      <circle cx={0} cy={0} r={hs + 1} fill="white" stroke="#1a1a1a" strokeWidth={0.8} />
+      {/* Black half of arrow (north) */}
+      <polygon points={`0,${-hs + 2} ${-4},${3} 0,${0}`} fill="#1a1a1a" />
+      {/* White half of arrow (south) */}
+      <polygon points={`0,${-hs + 2} 4,${3} 0,${0}`} fill="white" stroke="#1a1a1a" strokeWidth={0.5} />
+      {/* South stub */}
+      <polygon points={`0,${hs - 2} -4,${-3} 0,${0} 4,${-3}`} fill="white" stroke="#1a1a1a" strokeWidth={0.5} />
+      <text x={0} y={-hs - 3} textAnchor="middle" fill="#1a1a1a" fontSize="6.5" fontWeight="700"
+        fontFamily="Arial, sans-serif">N</text>
+    </g>
+  );
+}
+
 function FurnitureSymbol({ room, px, py }: {
   room: LayoutRoom;
   px: (v: number) => number;
@@ -252,6 +271,7 @@ function FurnitureSymbol({ room, px, py }: {
   switch (room.type) {
     case "master_bedroom":
     case "bedroom":        return <BedSymbol     x={rx} y={ry} w={rw} h={rh} />;
+    case "family_room":
     case "living_room":    return <SofaSymbol    x={rx} y={ry} w={rw} h={rh} />;
     case "dining_room":    return <DiningSymbol  cx={rx + rw / 2} cy={ry + rh / 2} w={rw} h={rh} />;
     case "kitchen":        return <KitchenSymbol x={rx} y={ry} w={rw} h={rh} />;
@@ -265,15 +285,19 @@ function FurnitureSymbol({ room, px, py }: {
 
 // ─── Single-floor plan renderer — professional architectural style ────────────
 
-function FloorPlan({ floor, spatialJson, ox, oy, planW, planH, showDoors }: {
+function FloorPlan({ floor, spatialJson, ox, oy, planW, planH, showDoors, editRooms, selectedIdx, onRoomPointerDown }: {
   floor: number;
   spatialJson: SpatialJson;
   ox: number; oy: number;
   planW: number; planH: number;
   showDoors?: boolean;
+  editRooms?: LayoutRoom[] | null;
+  selectedIdx?: number | null;
+  onRoomPointerDown?: (e: React.PointerEvent, globalIdx: number) => void;
 }) {
-  const { plot, rooms, walls, doors, windows, setbacks } = spatialJson;
+  const { plot, walls, doors, windows, setbacks } = spatialJson;
   const bz = spatialJson.buildableZone;
+  const rooms = editRooms ?? spatialJson.rooms;
 
   const scX = planW / plot.width;
   const scY = planH / plot.depth;
@@ -336,31 +360,47 @@ function FloorPlan({ floor, spatialJson, ox, oy, planW, planH, showDoors }: {
       {/* ── Room zone fills ── */}
       {floorRooms.filter((r) => r.zone !== "stair" && r.zone !== "corridor").map((r, i) => {
         const zs = ZONE_STYLE[r.zone] ?? ZONE_STYLE.public;
+        const gi = rooms.indexOf(r);
+        const isSel = selectedIdx === gi;
         return (
           <motion.rect key={`rf-${floor}-${i}`}
             x={px(r.x)} y={py(r.y)} width={sw(r.width)} height={sh(r.height)}
-            fill={zs.fill} fillOpacity={zs.fillOpacity}
+            fill={zs.fill} fillOpacity={isSel ? Math.min(zs.fillOpacity * 1.6, 0.9) : zs.fillOpacity}
+            style={{ cursor: onRoomPointerDown ? "move" : "default" }}
+            onPointerDown={onRoomPointerDown ? (e) => { e.stopPropagation(); onRoomPointerDown(e, gi); } : undefined}
             initial={{ opacity: 0 }} animate={{ opacity: 1 }}
             transition={{ delay: i * 0.025, duration: 0.28 }} />
         );
       })}
 
-      {/* ── Corridor ── */}
-      {floorRooms.filter((r) => r.zone === "corridor").map((r, i) => (
-        <g key={`cor-${i}`}>
-          <rect x={px(r.x)} y={py(r.y)} width={sw(r.width)} height={sh(r.height)}
-            fill="#e8e8e8" fillOpacity={0.75} />
-          <line x1={px(r.x + r.width * 0.08)} y1={py(r.y + r.height / 2)}
-            x2={px(r.x + r.width * 0.92)}   y2={py(r.y + r.height / 2)}
-            stroke="#888" strokeWidth={0.7} strokeDasharray="4 2.5" />
-          {sw(r.width) > 48 && (
-            <text x={px(r.x) + sw(r.width) / 2} y={py(r.y) + sh(r.height) / 2 + 3}
-              textAnchor="middle" fill="#555" fontSize="5.5" fontFamily="Arial, sans-serif">
-              CORRIDOR
-            </text>
-          )}
-        </g>
-      ))}
+      {/* ── Corridor — hatched fill with dashed centre path ── */}
+      <defs>
+        <pattern id={`hatch-${floor}`} patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(45)">
+          <line x1="0" y1="0" x2="0" y2="7" stroke="#c8c8c8" strokeWidth="1.2" />
+        </pattern>
+      </defs>
+      {floorRooms.filter((r) => r.zone === "corridor").map((r, i) => {
+        const gi = rooms.indexOf(r);
+        return (
+          <g key={`cor-${i}`}
+            style={{ cursor: onRoomPointerDown ? "move" : "default" }}
+            onPointerDown={onRoomPointerDown ? (e) => { e.stopPropagation(); onRoomPointerDown(e, gi); } : undefined}>
+            <rect x={px(r.x)} y={py(r.y)} width={sw(r.width)} height={sh(r.height)}
+              fill={`url(#hatch-${floor})`} fillOpacity={0.85} />
+            <rect x={px(r.x)} y={py(r.y)} width={sw(r.width)} height={sh(r.height)}
+              fill="#e0e0e0" fillOpacity={0.30} />
+            <line x1={px(r.x + r.width * 0.06)} y1={py(r.y + r.height / 2)}
+              x2={px(r.x + r.width * 0.94)}   y2={py(r.y + r.height / 2)}
+              stroke="#666" strokeWidth={0.9} strokeDasharray="5 3" />
+            {sw(r.width) > 52 && (
+              <text x={px(r.x) + sw(r.width) / 2} y={py(r.y) + sh(r.height) / 2 + 3.5}
+                textAnchor="middle" fill="#444" fontSize="5.5" fontFamily="Arial, sans-serif" fontWeight="600" letterSpacing="1">
+                CIRCULATION
+              </text>
+            )}
+          </g>
+        );
+      })}
 
       {/* ── Staircase ── */}
       {floorRooms.filter((r) => r.zone === "stair").map((r, i) => (
@@ -401,6 +441,20 @@ function FloorPlan({ floor, spatialJson, ox, oy, planW, planH, showDoors }: {
       <rect x={px(bz.x)} y={py(bz.y)} width={sw(bz.width)} height={sh(bz.height)}
         fill="none" stroke="#1a1a1a" strokeWidth={WALL_EXT} />
 
+      {/* ── Selected room highlight ── */}
+      {selectedIdx != null && (() => {
+        const idx = selectedIdx;
+        const sr = rooms[idx];
+        if (!sr || sr.floor !== floor) return null;
+        return (
+          <rect
+            x={px(sr.x) - 2} y={py(sr.y) - 2}
+            width={sw(sr.width) + 4} height={sh(sr.height) + 4}
+            fill="none" stroke="#f59e0b" strokeWidth={2.5} strokeDasharray="6 3"
+            pointerEvents="none" />
+        );
+      })()}
+
       {/* ── Door arcs — black ── */}
       {(showDoors !== false ? (doors ?? []) : []).map((d, i) => {
         const dw = sw(d.width);
@@ -423,26 +477,37 @@ function FloorPlan({ floor, spatialJson, ox, oy, planW, planH, showDoors }: {
           stroke="#1565c0" strokeWidth={3.5} strokeLinecap="butt" />
       ))}
 
-      {/* ── Room labels — dark text with feet dimensions ── */}
+      {/* ── Room labels — name + feet dims + m² area ── */}
       {floorRooms.filter((r) => r.zone !== "stair").map((r, i) => {
         const rw = sw(r.width); const rh = sh(r.height);
         if (rw < 25 || rh < 15) return null;
-        const cx  = px(r.x) + rw / 2;
-        const cy  = py(r.y) + rh / 2;
-        const fs  = Math.max(5.5, Math.min(8, rw / 8));
-        const ftW = Math.round(r.width  / 0.3048);
-        const ftH = Math.round(r.height / 0.3048);
-        const hasSubLabel = rh > 22;
+        const cx   = px(r.x) + rw / 2;
+        const cy   = py(r.y) + rh / 2;
+        const fs   = Math.max(5.5, Math.min(8.5, rw / 8));
+        const fsS  = Math.max(4.5, fs - 1.5);
+        const ftW  = Math.round(r.width  / 0.3048);
+        const ftH  = Math.round(r.height / 0.3048);
+        const areaM2 = (r.width * r.height).toFixed(1);
+        // how many lines can we fit?
+        const hasArea = rh > 32 && rw > 36;
+        const hasDims = rh > 22;
+        const nameY   = hasArea ? cy - fs - 0.5 : hasDims ? cy - 2 : cy + 2;
         return (
           <g key={`rl-${floor}-${i}`}>
-            <text x={cx} y={hasSubLabel ? cy - 2 : cy + 2} textAnchor="middle"
+            <text x={cx} y={nameY} textAnchor="middle"
               fill="#1a1a1a" fontSize={fs} fontFamily="Arial, sans-serif" fontWeight="700">
               {r.name.toUpperCase()}
             </text>
-            {hasSubLabel && (
-              <text x={cx} y={cy + fs + 1.5} textAnchor="middle"
-                fill="#555555" fontSize={Math.max(4.5, fs - 1.5)} fontFamily="Arial, sans-serif">
+            {hasDims && (
+              <text x={cx} y={nameY + fs + 1.5} textAnchor="middle"
+                fill="#555555" fontSize={fsS} fontFamily="Arial, sans-serif">
                 {ftW}&#39; × {ftH}&#39;
+              </text>
+            )}
+            {hasArea && (
+              <text x={cx} y={nameY + fs + 1.5 + fsS + 1.5} textAnchor="middle"
+                fill="#888888" fontSize={Math.max(4, fsS - 1)} fontFamily="Arial, sans-serif" fontStyle="italic">
+                {areaM2} m&#178;
               </text>
             )}
           </g>
@@ -499,12 +564,19 @@ function FloorPlan({ floor, spatialJson, ox, oy, planW, planH, showDoors }: {
       </text>
 
       {/* ── Road indicator strip below plan ── */}
-      <rect x={ox} y={oy + sh(plot.depth) + 26} width={sw(plot.width)} height={8}
-        fill="#d1d5db" opacity={0.5} />
-      <text x={ox + sw(plot.width) / 2} y={oy + sh(plot.depth) + 32}
-        textAnchor="middle" fill="#333" fontSize="5.5" fontFamily="Arial, sans-serif" fontWeight="bold">
-        ← NORTH ROAD →
+      <rect x={ox - 4} y={oy + sh(plot.depth) + 26} width={sw(plot.width) + 8} height={10}
+        fill="#9ca3af" />
+      {/* Road centre line (dashed yellow) */}
+      <line x1={ox} y1={oy + sh(plot.depth) + 31}
+        x2={ox + sw(plot.width)} y2={oy + sh(plot.depth) + 31}
+        stroke="#fcd34d" strokeWidth={0.9} strokeDasharray="8 5" />
+      <text x={ox + sw(plot.width) / 2} y={oy + sh(plot.depth) + 22}
+        textAnchor="middle" fill="#555" fontSize="5" fontFamily="Arial, sans-serif" letterSpacing="1">
+        NORTH ▲ ROAD FRONTAGE
       </text>
+
+      {/* ── North arrow — outside plot top-right ── */}
+      <NorthArrow x={ox + sw(plot.width) + 18} y={oy + 30} size={20} />
     </g>
   );
 }
@@ -516,6 +588,68 @@ function BlueprintCanvas({ spatialJson, active, error }: {
   active: boolean;
   error?: string | null;
 }) {
+  // ── Edit state + refs — hooks must come before any early return ─────────────
+  const [editRooms, setEditRooms] = useState<LayoutRoom[] | null>(null);
+  const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
+  const [editMode, setEditMode] = useState(false);
+  const svgRef    = useRef<SVGSVGElement>(null);
+  const dragRef   = useRef<{ roomIdx: number; startSvgX: number; startSvgY: number; startRoomX: number; startRoomY: number } | null>(null);
+  const scaleRef  = useRef({ scX: 1, scY: 1 });
+
+  useEffect(() => {
+    setEditRooms(null);
+    setSelectedIdx(null);
+    setEditMode(false);
+  }, [spatialJson]);
+
+  // ── Event handlers (safe to call even when spatialJson is null) ─────────────
+  const getSvgPoint = (e: React.PointerEvent): { x: number; y: number } | null => {
+    const svg = svgRef.current;
+    if (!svg) return null;
+    const pt  = svg.createSVGPoint();
+    pt.x = e.clientX; pt.y = e.clientY;
+    const ctm = svg.getScreenCTM();
+    if (!ctm) return null;
+    const p = pt.matrixTransform(ctm.inverse());
+    return { x: p.x, y: p.y };
+  };
+
+  const handleRoomPointerDown = (e: React.PointerEvent, roomIdx: number) => {
+    if (!editMode || !spatialJson) return;
+    e.stopPropagation();
+    const pt = getSvgPoint(e);
+    if (!pt) return;
+    const base = editRooms ?? spatialJson.rooms;
+    const room = base[roomIdx];
+    if (!room) return;
+    setSelectedIdx(roomIdx);
+    dragRef.current = { roomIdx, startSvgX: pt.x, startSvgY: pt.y, startRoomX: room.x, startRoomY: room.y };
+    (e.target as SVGElement).setPointerCapture(e.pointerId);
+  };
+
+  const handleSvgPointerMove = (e: React.PointerEvent) => {
+    const drag = dragRef.current;
+    if (!drag || !spatialJson) return;
+    const pt = getSvgPoint(e);
+    if (!pt) return;
+    const { scX, scY } = scaleRef.current;
+    const dx = (pt.x - drag.startSvgX) / scX;
+    const dy = (pt.y - drag.startSvgY) / scY;
+    const bz = spatialJson.buildableZone;
+    setEditRooms((prev) => {
+      const base = prev ?? [...spatialJson.rooms];
+      return base.map((r, i) => {
+        if (i !== drag.roomIdx) return r;
+        const nx = Math.max(bz.x, Math.min(bz.x + bz.width - r.width,  drag.startRoomX + dx));
+        const ny = Math.max(bz.y, Math.min(bz.y + bz.height - r.height, drag.startRoomY + dy));
+        return { ...r, x: Math.round(nx * 100) / 100, y: Math.round(ny * 100) / 100 };
+      });
+    });
+  };
+
+  const handleSvgPointerUp = () => { dragRef.current = null; };
+
+  // ── Early returns ────────────────────────────────────────────────────────────
   if (error) {
     return (
       <div className="flex-1 flex flex-col items-center justify-center gap-4 border border-dashed border-red-500/30 bg-background/50">
@@ -548,6 +682,7 @@ function BlueprintCanvas({ spatialJson, active, error }: {
     );
   }
 
+  // ── Scale computation ────────────────────────────────────────────────────────
   const { plot } = spatialJson;
   const totalFloors = spatialJson.floors ?? 1;
   const SHOW_BOTH   = totalFloors >= 2;
@@ -569,10 +704,49 @@ function BlueprintCanvas({ spatialJson, active, error }: {
   const F1_OX = SHOW_BOTH ? SVG_W / 2 + PAD * 0.4 + (AVAIL_W - planW) / 2 : GF_OX;
   const F1_OY = GF_OY;
 
+  scaleRef.current = { scX: planW / plot.width, scY: planH / plot.depth };
+
+  const selectedName = selectedIdx != null ? (editRooms ?? spatialJson.rooms)[selectedIdx]?.name : null;
+
   return (
     <div className="relative w-full h-full flex flex-col overflow-hidden">
+
+      {/* ── Edit mode toolbar overlay ── */}
+      <div className="absolute top-10 right-2 z-10 flex flex-col gap-1.5 pointer-events-auto">
+        <button
+          onClick={() => { setEditMode((m) => !m); if (editMode) setSelectedIdx(null); }}
+          title={editMode ? "Exit edit mode" : "Enter edit mode to drag rooms"}
+          className={`flex items-center gap-1.5 px-2.5 py-1.5 font-mono text-[9px] uppercase tracking-widest border transition-colors backdrop-blur-sm shadow-sm ${
+            editMode
+              ? "bg-primary text-primary-foreground border-primary"
+              : "bg-white/90 border-border/60 text-muted-foreground hover:text-foreground"
+          }`}>
+          {editMode ? <MousePointer className="w-2.5 h-2.5" /> : <Pencil className="w-2.5 h-2.5" />}
+          {editMode ? "Moving" : "Edit"}
+        </button>
+        {editRooms && (
+          <button
+            onClick={() => { setEditRooms(null); setSelectedIdx(null); }}
+            className="flex items-center gap-1.5 px-2.5 py-1.5 font-mono text-[9px] uppercase tracking-widest border border-red-400/40 text-red-500/80 hover:text-red-600 bg-white/90 backdrop-blur-sm shadow-sm transition-colors">
+            <RotateCcw className="w-2.5 h-2.5" />
+            Reset
+          </button>
+        )}
+        {selectedName && editMode && (
+          <div className="px-2 py-1 bg-amber-400/90 font-mono text-[8px] font-bold text-black truncate max-w-[80px] shadow-sm">
+            {selectedName}
+          </div>
+        )}
+      </div>
+
       <div className="flex-1 relative overflow-hidden">
-        <svg viewBox={`0 0 ${SVG_W} ${SVG_H}`} className="absolute inset-0 w-full h-full">
+        <svg ref={svgRef}
+          viewBox={`0 0 ${SVG_W} ${SVG_H}`}
+          className="absolute inset-0 w-full h-full"
+          style={{ cursor: editMode ? "default" : "default" }}
+          onPointerMove={handleSvgPointerMove}
+          onPointerUp={handleSvgPointerUp}
+          onPointerLeave={handleSvgPointerUp}>
           <defs>
             <pattern id="fp-grid" width="20" height="20" patternUnits="userSpaceOnUse">
               <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#c8c8c8" strokeWidth="0.25" opacity="0.5" />
@@ -596,12 +770,16 @@ function BlueprintCanvas({ spatialJson, active, error }: {
 
           {/* Ground floor */}
           <FloorPlan floor={1} spatialJson={spatialJson}
-            ox={GF_OX} oy={GF_OY} planW={planW} planH={planH} showDoors />
+            ox={GF_OX} oy={GF_OY} planW={planW} planH={planH} showDoors
+            editRooms={editRooms} selectedIdx={selectedIdx}
+            onRoomPointerDown={editMode ? handleRoomPointerDown : undefined} />
 
           {/* Upper floor (if multi-floor) */}
           {SHOW_BOTH && (
             <FloorPlan floor={2} spatialJson={spatialJson}
-              ox={F1_OX} oy={F1_OY} planW={planW} planH={planH} showDoors={false} />
+              ox={F1_OX} oy={F1_OY} planW={planW} planH={planH} showDoors={false}
+              editRooms={editRooms} selectedIdx={selectedIdx}
+              onRoomPointerDown={editMode ? handleRoomPointerDown : undefined} />
           )}
 
           {/* North compass — professional style */}

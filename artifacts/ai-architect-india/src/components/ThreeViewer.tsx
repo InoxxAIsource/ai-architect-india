@@ -18,13 +18,13 @@ interface ThreeViewerProps {
 }
 
 const ZONE_COLORS: Record<string, number> = {
-  porch:    0x16a34a,
-  parking:  0x6b7280,
-  public:   0xd97706,
-  service:  0x7c3aed,
-  private:  0x1d4ed8,
-  stair:    0xb45309,
-  corridor: 0x475569,
+  porch:    0x4ade80,
+  parking:  0x94a3b8,
+  public:   0xfcd34d,
+  service:  0xc084fc,
+  private:  0x93c5fd,
+  stair:    0xfb923c,
+  corridor: 0xe2e8f0,
 };
 
 const ZONE_LABELS: Record<string, string> = {
@@ -66,8 +66,8 @@ export function ThreeViewer({ spatialJson }: ThreeViewerProps) {
     const H = mount.clientHeight || 500;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x08100a);
-    scene.fog = new THREE.FogExp2(0x08100a, 0.012);
+    scene.background = new THREE.Color(0x111827);
+    scene.fog = new THREE.FogExp2(0x111827, 0.008);
     sceneRef.current = scene;
 
     const cx = plot.width  / 2;
@@ -94,9 +94,10 @@ export function ThreeViewer({ spatialJson }: ThreeViewerProps) {
     controls.minDistance   = 4;
     controls.maxDistance   = Math.max(80, camDist * 2);
 
-    scene.add(new THREE.AmbientLight(0xfff5e0, 0.55));
+    scene.add(new THREE.AmbientLight(0xffffff, 0.80));
+    scene.add(new THREE.AmbientLight(0xdde8ff, 0.35));
 
-    const sun = new THREE.DirectionalLight(0xfff0c0, 1.4);
+    const sun = new THREE.DirectionalLight(0xfff8e0, 1.6);
     sun.position.set(plot.width * 1.5, totalFloors * FLOOR_H * 3, plot.depth * 1.5);
     sun.castShadow = true;
     sun.shadow.camera.near   = 0.5;
