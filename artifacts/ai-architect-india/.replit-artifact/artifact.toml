@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "AI Architect India"
+version = "1.0.0"
+id = "artifacts/ai-architect-india"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 23158
+
+[services.development]
+run = "pnpm --filter @workspace/ai-architect-india run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/ai-architect-india", "run", "build" ]
+publicDir = "artifacts/ai-architect-india/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "23158"
+BASE_PATH = "/"

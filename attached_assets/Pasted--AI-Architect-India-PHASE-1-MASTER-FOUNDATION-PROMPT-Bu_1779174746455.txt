@@ -1,0 +1,504 @@
+# AI Architect India — PHASE 1 MASTER FOUNDATION PROMPT
+
+# Build From Scratch (Correct Architecture)
+
+You are building a production-grade startup platform called:
+
+# “AI Architect India”
+
+This is NOT:
+
+* a floorplan generator
+* a dashboard SaaS
+* a UI clone
+* an AI image tool
+
+This platform is:
+
+# “AI Buildability & Computational Architecture Operating System for India.”
+
+The platform combines:
+
+* AI architecture generation
+* procedural geometry
+* buildability intelligence
+* Indian compliance rules
+* GIS-ready infrastructure
+* SEO-driven acquisition
+* conversational spatial AI
+
+==================================================
+CRITICAL DEVELOPMENT RULE
+=========================
+
+DO NOT:
+
+* build random UI first
+* create fake floorplans
+* generate static SVG screenshots
+* overfocus on animations
+* create dashboard cards
+* make template SaaS layouts
+
+Instead:
+
+Build this platform as:
+
+# “real computational architecture software.”
+
+==================================================
+PHASE 1 OBJECTIVE
+=================
+
+This phase is ONLY about:
+
+# foundation architecture + SEO infrastructure + premium UX framework
+
+NOT advanced geometry yet.
+
+==================================================
+PHASE 1 GOALS
+=============
+
+Build:
+
+1. Production app architecture
+2. SEO-first routing system
+3. Premium homepage
+4. Premium workspace shell
+5. AI-ready backend structure
+6. Repo integration architecture
+7. Spatial JSON foundation
+8. Buildability database structure
+9. AI parsing pipeline foundation
+
+==================================================
+OFFICIAL CORE REPOSITORIES
+==========================
+
+The platform architecture must be designed around these systems:
+
+1. https://github.com/amitukind/architect3d
+2. https://github.com/aalavandhaann/blueprint-js
+3. https://github.com/mrdoob/three.js
+4. https://github.com/ThatOpen/web-ifc-viewer
+5. https://github.com/wojtryb/Procedural-Building-Generator
+6. https://github.com/apache/incubator-kie-optaplanner
+7. https://github.com/NoteCAD/NoteCAD
+8. https://github.com/microsoft/RulesEngine
+9. https://github.com/ParametricSolutions/mapbox-gl-draw
+10. https://github.com/c2g-dev/city2graph
+
+==================================================
+TECH STACK
+==========
+
+Frontend:
+
+* Next.js App Router
+* TypeScript
+* Tailwind CSS
+* Framer Motion
+
+3D:
+
+* Three.js
+* React Three Fiber
+
+Geometry:
+
+* architect3d concepts
+* blueprint-js concepts
+
+Backend:
+
+* Node.js
+* FastAPI microservices later
+
+Database:
+
+* Supabase PostgreSQL
+
+Auth:
+
+* Supabase Auth
+
+SEO:
+
+* dynamic metadata
+* schema.org
+* programmatic SEO architecture
+
+Deployment:
+
+* Replit-compatible production setup
+
+==================================================
+FOLDER STRUCTURE
+================
+
+Create scalable architecture:
+
+/app
+/components
+/modules
+/engines
+/lib
+/services
+/types
+/data
+/seo
+/spatial
+/rules
+/geometry
+/three
+/blueprints
+
+==================================================
+IMPORTANT SYSTEM ARCHITECTURE
+=============================
+
+The platform architecture must become:
+
+USER PROMPT
+→ AI Parsing Engine
+→ Rules Engine
+→ Constraint Engine
+→ Spatial JSON
+→ Geometry Engine
+→ Blueprint Renderer
+→ Three.js Engine
+→ Buildability Intelligence
+
+==================================================
+SEO-FIRST ARCHITECTURE
+======================
+
+SEO is a PRIMARY system.
+
+Build programmatic architecture from DAY 1.
+
+==================================================
+DYNAMIC ROUTES
+==============
+
+Create dynamic pages:
+
+/house-plan/[slug]
+/city/[city]
+/calculator/[type]
+/vastu/[slug]
+/building-bylaws/[city]
+/commercial/[slug]
+
+==================================================
+SEO STRATEGY
+============
+
+Generate scalable SEO pages for:
+
+* 20x20 house plan
+* 30x40 duplex
+* east-facing vastu
+* FAR calculator
+* setback calculator
+* parking calculator
+* Lucknow building bylaws
+* Noida FAR rules
+* G+2 house plan
+* commercial building design
+
+==================================================
+SEO REQUIREMENTS
+================
+
+Every page must support:
+
+* dynamic metadata
+* OpenGraph
+* JSON-LD schema
+* internal linking
+* AI search optimization
+* semantic structure
+* fast loading
+* mobile optimization
+
+==================================================
+AI SEARCH OPTIMIZATION
+======================
+
+Optimize for:
+
+* ChatGPT search
+* Perplexity
+* Gemini
+* AI summaries
+* Google AI Overviews
+
+Structure content:
+
+* highly semantic
+* deeply structured
+* FAQ-rich
+* entity-rich
+* schema-rich
+
+==================================================
+HOMEPAGE DESIGN
+===============
+
+The homepage must feel:
+
+# “future of architecture.”
+
+NOT:
+
+* startup landing page
+* SaaS template
+* architecture portfolio
+
+==================================================
+HOMEPAGE EXPERIENCE
+===================
+
+Style inspiration:
+
+* Apple Vision Pro
+* Tesla
+* Linear
+* Autodesk Forma
+* luxury architecture studios
+
+==================================================
+HOMEPAGE HERO
+=============
+
+Create immersive fullscreen hero.
+
+Features:
+
+* cinematic spatial background
+* animated blueprint grids
+* subtle 3D massing
+* floating geometry
+* atmospheric lighting
+* AI spatial effects
+
+Headline:
+
+# “Describe Land. Generate Buildability Intelligence.”
+
+Subheadline:
+
+“AI-powered architecture, compliance, procedural planning, and buildability engine for India.”
+
+==================================================
+AI PROMPT INPUT
+===============
+
+Centerpiece:
+
+* glowing AI prompt console
+* cinematic interaction
+* animated parsing states
+
+Example prompts:
+
+* “30x40 east-facing duplex in Lucknow”
+* “Modern villa with parking”
+* “Commercial plaza with basement”
+
+==================================================
+WORKSPACE DESIGN
+================
+
+Build a PREMIUM workspace shell.
+
+DO NOT build:
+
+* generic dashboard
+* card layouts
+* admin panels
+
+The workspace should feel like:
+
+# “computational architecture operating system.”
+
+==================================================
+WORKSPACE STRUCTURE
+===================
+
+LEFT:
+AI spatial assistant
+
+CENTER:
+Massive drafting canvas
+
+RIGHT:
+Buildability intelligence
+
+BOTTOM:
+Design explorer reel
+
+==================================================
+IMPORTANT
+=========
+
+For now:
+DO NOT fully implement:
+
+* procedural geometry
+* real 3D
+* BIM workflows
+
+ONLY build:
+
+* architecture shell
+* system infrastructure
+* UX framework
+* integration-ready foundation
+
+==================================================
+SPATIAL JSON FOUNDATION
+=======================
+
+Create standardized spatial schema:
+
+{
+"plot": {},
+"rooms": [],
+"walls": [],
+"doors": [],
+"windows": [],
+"stairs": [],
+"constraints": {},
+"compliance": {},
+"geometry": {}
+}
+
+This becomes:
+
+# the universal architecture language of the platform.
+
+==================================================
+DATABASE STRUCTURE
+==================
+
+Create Supabase schema for:
+
+* users
+* projects
+* plots
+* regulations
+* seo_pages
+* ai_generations
+* spatial_json
+* compliance_reports
+
+==================================================
+UI/UX REQUIREMENTS
+==================
+
+The app must feel:
+
+* cinematic
+* spatial
+* computational
+* architectural
+* premium
+* futuristic
+
+DO NOT overuse:
+
+* glassmorphism
+* dashboard cards
+* generic gradients
+
+Focus on:
+
+* depth
+* hierarchy
+* immersive canvas
+* blueprint atmosphere
+* spatial interaction
+
+==================================================
+MOTION DESIGN
+=============
+
+Use Framer Motion extensively.
+
+Add:
+
+* animated blueprint effects
+* floating UI
+* cinematic transitions
+* AI generation states
+* procedural motion
+
+==================================================
+PERFORMANCE REQUIREMENTS
+========================
+
+Maintain:
+
+* high Lighthouse score
+* optimized rendering
+* lazy loading
+* GPU acceleration
+* scalable architecture
+
+==================================================
+PHASE 1 DELIVERABLES
+====================
+
+Build:
+
+1. Production Next.js architecture
+2. SEO routing system
+3. Premium homepage
+4. Premium workspace shell
+5. Supabase schema
+6. Spatial JSON foundation
+7. AI prompt console
+8. Dynamic SEO pages
+9. Internal linking system
+10. AI-search optimized metadata
+
+==================================================
+MOST IMPORTANT RULE
+===================
+
+This product should evolve like:
+
+SEO Engine
+→ Data Engine
+→ Compliance Engine
+→ Geometry Engine
+→ 3D Intelligence
+→ Urban Intelligence
+
+NOT:
+
+# “pretty AI dashboard”
+
+==================================================
+FINAL EXPERIENCE TARGET
+=======================
+
+The product should emotionally feel like:
+
+# “The future operating system for architecture and buildability intelligence.”
+
+The quality target is:
+
+* Autodesk-grade ambition
+* Apple-grade UX
+* AI-native interaction
+* computational architecture realism
+
+NOT:
+
+* startup template
+* AI wrapper
+* architecture-themed SaaS
