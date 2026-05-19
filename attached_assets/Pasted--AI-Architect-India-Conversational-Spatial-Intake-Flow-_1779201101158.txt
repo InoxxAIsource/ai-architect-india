@@ -1,0 +1,454 @@
+# AI Architect India — Conversational Spatial Intake Flow
+
+# Maket-Style Guided AI Workflow
+
+IMPORTANT:
+The current workflow is too direct:
+
+Prompt
+→ immediate generation
+
+This creates:
+
+* weak layouts
+* incomplete requirements
+* low-quality spatial logic
+* unrealistic plans
+
+We must rebuild the intake flow into:
+
+# conversational architectural requirement gathering.
+
+The AI should behave like:
+
+# an architectural copilot.
+
+==================================================
+PRIMARY UX GOAL
+===============
+
+When users enter a prompt like:
+
+“45x55 north-facing 3BHK duplex in Mumbai”
+
+the system should NOT instantly generate.
+
+Instead:
+AI should progressively collect:
+
+* floors
+* room requirements
+* shape
+* zoning
+* bathrooms
+* parking
+* staircase
+* style
+* vastu
+* additional needs
+
+BEFORE generation.
+
+==================================================
+NEW USER FLOW
+=============
+
+## STEP 1
+
+User enters prompt in AI chat:
+
+Example:
+
+* “30x40 3BHK duplex”
+* “Modern villa with parking”
+* “2 floor vastu home in Lucknow”
+
+==================================================
+STEP 2 — AI PARSING
+===================
+
+AI extracts whatever it can automatically:
+
+Examples:
+
+* plot size
+* city
+* building type
+* estimated BHK
+* facing
+* floors if mentioned
+
+==================================================
+STEP 3 — OPEN INTERACTIVE REQUIREMENTS MODAL
+============================================
+
+After parsing:
+open a:
+
+# conversational architectural intake modal.
+
+The modal should feel:
+
+* minimal
+* elegant
+* professional
+* conversational
+* Maket-style
+
+NOT:
+
+* boring form
+* admin dashboard
+* enterprise ERP
+
+==================================================
+MODAL TITLE
+===========
+
+“Refine Architectural Requirements”
+
+Subtext:
+“Help AI generate a better buildable layout.”
+
+==================================================
+MODAL STRUCTURE
+===============
+
+==================================================
+SECTION 1 — NUMBER OF FLOORS
+============================
+
+Component:
+Stepper selector
+
+Examples:
+
+* Ground floor
+* G+1
+* G+2
+* Duplex
+* Triplex
+
+AI should prefill if prompt already includes floors.
+
+==================================================
+SECTION 2 — FLOOR PLAN AREA
+===========================
+
+Inputs:
+
+* width
+* depth
+* total sqft/sqm
+
+Examples:
+
+* 30x40
+* 45x55
+* 1200 sqft
+
+Add:
+unit switch:
+
+* ft
+* m
+
+==================================================
+SECTION 3 — FLOOR PLAN SHAPE
+============================
+
+Options:
+
+* Rectangular
+* Square
+* Corner Plot
+* Irregular
+* L-shaped
+* Narrow Plot
+* Wide Frontage
+
+Use:
+visual selectable cards.
+
+==================================================
+SECTION 4 — PREFERRED ROOMS
+===========================
+
+This is CRITICAL.
+
+Use:
+interactive room selector.
+
+==================================================
+ROOM TYPES
+==========
+
+Residential:
+
+* Bedroom
+* Master Bedroom
+* Guest Bedroom
+* Kids Room
+* Living Room
+* Dining
+* Kitchen
+* Utility
+* Laundry
+* Powder Room
+* Full Bathroom
+* Walk-in Closet
+* Pooja Room
+* Study Room
+* Home Office
+* Balcony
+* Terrace
+* Store Room
+* Servant Room
+* Parking
+
+==================================================
+ROOM UX
+=======
+
+Each room should have:
+
+* icon
+* label
+* +/- stepper
+* quantity
+
+Exactly like:
+Maket.ai style room selection.
+
+==================================================
+STEP 5 — ADDITIONAL REQUIREMENTS
+================================
+
+Text area:
+“Describe special requirements”
+
+Examples:
+
+* vastu kitchen
+* open kitchen
+* double-height living
+* large balcony
+* elderly-friendly
+* natural lighting
+* luxury master suite
+* basement parking
+* home office
+
+==================================================
+STEP 6 — STYLE SELECTION
+========================
+
+Visual cards:
+
+* Modern Minimal
+* Contemporary
+* Luxury Villa
+* Scandinavian
+* Tropical
+* Neo Classical
+* Japanese Zen
+
+This becomes:
+
+# spatial style prior.
+
+==================================================
+STEP 7 — VASTU SETTINGS
+=======================
+
+Toggle:
+
+* Enable Vastu
+
+If enabled:
+show:
+
+* kitchen direction
+* entrance direction
+* master bedroom
+* pooja placement
+
+==================================================
+STEP 8 — PARKING & VEHICLE REQUIREMENTS
+=======================================
+
+Options:
+
+* 1 car
+* 2 car
+* bike parking
+* basement parking
+
+==================================================
+STEP 9 — GENERATION CONFIRMATION
+================================
+
+Show:
+
+# architectural summary card.
+
+Example:
+
+---
+
+## PROJECT SUMMARY
+
+Plot:
+45x55 ft
+
+Type:
+North-facing Duplex
+
+Floors:
+G+1
+
+Rooms:
+3 Bedrooms
+1 Study
+1 Pooja
+2 Bathrooms
+1 Powder Room
+
+Style:
+Modern Minimal
+
+Special Requirements:
+Double-height living
+Vastu kitchen
+Large balcony
+
+---
+
+Buttons:
+
+* Edit Requirements
+* Generate Layout
+
+==================================================
+MOST IMPORTANT UX RULE
+======================
+
+Generation should ONLY happen:
+
+# after requirements are confirmed.
+
+NOT immediately after prompt.
+
+==================================================
+NEW AI BEHAVIOR
+===============
+
+The AI should now behave like:
+
+# an architect gathering client requirements.
+
+NOT:
+
+# a one-shot generator.
+
+==================================================
+EXAMPLE CONVERSATION
+====================
+
+User:
+“30x40 duplex in Mumbai”
+
+AI:
+“I can help generate a better layout if we refine a few details.”
+
+Then modal opens.
+
+==================================================
+IMPORTANT TECHNICAL REQUIREMENT
+===============================
+
+All collected requirements must be stored as:
+
+# structured architectural JSON.
+
+Example:
+
+{
+"plot": {
+"width": 30,
+"depth": 40,
+"unit": "ft",
+"shape": "rectangular",
+"facing": "north"
+},
+"floors": 2,
+"rooms": {
+"bedroom": 3,
+"bathroom": 2,
+"powder_room": 1,
+"kitchen": 1,
+"living_room": 1,
+"pooja_room": 1
+},
+"style": "modern_minimal",
+"vastu": true,
+"parking": 1,
+"special_requirements": [
+"double height living",
+"large balcony"
+]
+}
+
+==================================================
+THIS JSON BECOMES THE FOUNDATION FOR:
+=====================================
+
+* adjacency graph generation
+* circulation planning
+* geometry synthesis
+* room hierarchy
+* layout composition
+* compliance engine
+* 3D generation
+
+==================================================
+VISUAL DESIGN DIRECTION
+=======================
+
+Style must feel:
+
+* calm
+* architectural
+* premium
+* minimal
+* white-space driven
+
+Use:
+
+* Maket.ai inspiration
+* Figma-quality spacing
+* modern CAD software aesthetics
+
+==================================================
+REMOVE
+======
+
+DO NOT use:
+
+* neon colors
+* cyberpunk UI
+* glowing cards
+* dashboard metrics
+* flashy animations
+
+==================================================
+FINAL UX GOAL
+=============
+
+The user should feel:
+
+# “AI is helping me design architecture professionally.”
+
+NOT:
+
+# “AI is randomly generating floorplans.”

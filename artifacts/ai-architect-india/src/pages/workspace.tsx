@@ -5,6 +5,11 @@ import { useQueryClient } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
 import { Loader2, Zap, ChevronRight, RotateCcw, Box, Map, GitBranch, MousePointer, Move } from "lucide-react";
 import { ThreeViewer } from "@/components/ThreeViewer";
+import RequirementsModal, {
+  ArchitecturalRequirements,
+  parsePromptToRequirements,
+  buildPromptFromRequirements,
+} from "@/components/RequirementsModal";
 
 // ─── Types (mirrors layout-engine.ts) ────────────────────────────────────────
 
@@ -1283,13 +1288,15 @@ type ActiveGen = {
 } | null;
 
 export default function Workspace() {
-  const [prompt, setPrompt]             = useState("");
-  const [activeGen, setActiveGen]       = useState<ActiveGen>(null);
-  const [genError, setGenError]         = useState<string | null>(null);
-  const [viewMode, setViewMode]         = useState<"plan" | "3d">("plan");
-  const [tool, setTool]                 = useState<ToolMode>("pan");
-  const [selectedRoom, setSelectedRoom] = useState<LayoutRoom | null>(null);
-  const [chatMessages, setChatMessages] = useState<ChatMessage[]>([]);
+  const [prompt, setPrompt]                         = useState("");
+  const [activeGen, setActiveGen]                   = useState<ActiveGen>(null);
+  const [genError, setGenError]                     = useState<string | null>(null);
+  const [viewMode, setViewMode]                     = useState<"plan" | "3d">("plan");
+  const [tool, setTool]                             = useState<ToolMode>("pan");
+  const [selectedRoom, setSelectedRoom]             = useState<LayoutRoom | null>(null);
+  const [chatMessages, setChatMessages]             = useState<ChatMessage[]>([]);
+  const [showModal, setShowModal]                   = useState(false);
+  const [pendingOriginalPrompt, setPendingOriginalPrompt] = useState("");
   const chatEndRef    = useRef<HTMLDivElement>(null);
   const promptRef     = useRef<HTMLTextAreaElement>(null);
   const queryClient      = useQueryClient();
@@ -1301,9 +1308,8 @@ export default function Workspace() {
     chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [chatMessages, isRunning]);
 
-  const handleGenerate = () => {
-    if (!prompt.trim()) return;
-    const userText = prompt.trim();
+  // Execute generation with a finalized prompt string
+  const handleExecuteGenerate = (userText: string) => {
     setGenError(null);
     setPrompt("");
     setChatMessages((prev) => [...prev, { role: "user", text: userText }]);
@@ -1333,6 +1339,29 @@ export default function Workspace() {
         },
       },
     );
+  };
+
+  // Called by send button / Enter key — opens modal for new prompts, direct for refinements
+  const handleInitiate = () => {
+    if (!prompt.trim() || isRunning) return;
+    if (isRefinementMode) {
+      handleExecuteGenerate(prompt.trim());
+    } else {
+      setPendingOriginalPrompt(prompt.trim());
+      setShowModal(true);
+    }
+  };
+
+  // Called when modal confirms requirements
+  const handleModalConfirm = (req: ArchitecturalRequirements, builtPrompt: string) => {
+    setShowModal(false);
+    handleExecuteGenerate(builtPrompt);
+  };
+
+  // Called when user wants to skip modal and use original prompt directly
+  const handleModalDirect = () => {
+    setShowModal(false);
+    handleExecuteGenerate(pendingOriginalPrompt);
   };
 
   const spatial    = activeGen?.spatialJson    as SpatialJson       | null | undefined;
@@ -1472,13 +1501,13 @@ export default function Workspace() {
                 ref={promptRef}
                 value={prompt}
                 onChange={(e) => setPrompt(e.target.value)}
-                onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleGenerate(); } }}
+                onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleInitiate(); } }}
                 placeholder={isRefinementMode ? "Add balcony, change to 4BHK…" : "45×55 3BHK north duplex Lucknow…"}
                 rows={2}
                 style={{ flex: 1, resize: "none", border: "none", background: "none", color: "#e5e5e5", fontSize: 11, lineHeight: 1.5, outline: "none", fontFamily: "inherit" }}
               />
               <button
-                onClick={handleGenerate}
+                onClick={handleInitiate}
                 disabled={isRunning || !prompt.trim()}
                 style={{ padding: "7px 11px", borderRadius: 8, border: "none", background: !isRunning && prompt.trim() ? "#d97706" : "#242424", color: !isRunning && prompt.trim() ? "#ffffff" : "#4b5563", cursor: isRunning || !prompt.trim() ? "not-allowed" : "pointer", flexShrink: 0, display: "flex", alignItems: "center", transition: "all 0.15s" }}>
                 {isRunning ? <Loader2 size={12} className="animate-spin" /> : <Zap size={12} />}
@@ -1548,6 +1577,17 @@ export default function Workspace() {
           </div>
         </div>
       </div>
+
+      {/* ── Requirements intake modal ─────────────────────────────────────── */}
+      {showModal && (
+        <RequirementsModal
+          initialRequirements={parsePromptToRequirements(pendingOriginalPrompt)}
+          originalPrompt={pendingOriginalPrompt}
+          onConfirm={handleModalConfirm}
+          onCancel={() => setShowModal(false)}
+          onDirect={handleModalDirect}
+        />
+      )}
     </Layout>
   );
 }
