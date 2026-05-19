@@ -1,0 +1,438 @@
+# AI Architect India — PHASE 3 MASTER PROMPT
+
+# REAL Spatial Geometry Engine (NO MOCKS)
+
+You are now entering the MOST IMPORTANT phase of “AI Architect India”.
+
+IMPORTANT:
+
+This phase must REMOVE all fake and hardcoded systems.
+
+The platform already has:
+
+* authentication
+* project persistence
+* regulations database
+* cinematic workspace
+* API architecture
+* SEO foundation
+* AI workspace shell
+
+BUT:
+
+The computational layer is still fake.
+
+This phase changes that.
+
+==================================================
+PRIMARY OBJECTIVE
+=================
+
+Build:
+
+# REAL spatial generation and geometry intelligence.
+
+NO MOCKS.
+NO PLACEHOLDERS.
+NO HARDCODED VALUES.
+
+==================================================
+CRITICAL RULE
+=============
+
+DELETE OR REPLACE all fake systems including:
+
+* hardcoded compliance score
+* fake FAR values
+* static room layouts
+* fixed setbacks
+* placeholder blueprint geometry
+* static design reel
+* fake buildability calculations
+
+If no real data exists:
+show:
+
+# empty state
+
+NOT fake geometry.
+
+==================================================
+PHASE 3 SYSTEM FLOW
+===================
+
+USER PROMPT
+→ LLM Parsing
+→ Load Real City Bylaws
+→ Spatial Requirement Extraction
+→ Constraint Evaluation
+→ Spatial JSON Generation
+→ Real Geometry Rendering
+→ Dynamic Compliance Calculation
+→ Real Blueprint Canvas
+
+==================================================
+OFFICIAL REPOSITORIES TO USE
+============================
+
+Core geometry stack:
+
+1. https://github.com/amitukind/architect3d
+2. https://github.com/aalavandhaann/blueprint-js
+3. https://github.com/mrdoob/three.js
+4. https://github.com/apache/incubator-kie-optaplanner
+5. https://github.com/NoteCAD/NoteCAD
+6. https://github.com/microsoft/RulesEngine
+
+==================================================
+STEP 1 — REAL LLM INTEGRATION
+=============================
+
+Integrate:
+
+* OpenAI GPT-4.1
+  OR
+* Gemini 2.5
+
+The generation endpoint must now use:
+
+# REAL AI CALLS.
+
+==================================================
+AI INPUT
+========
+
+Send:
+
+1. user prompt
+2. city bylaws from DB
+3. spatial schema requirements
+4. compliance constraints
+
+==================================================
+AI OUTPUT
+=========
+
+AI should ONLY generate:
+
+# structured spatial JSON.
+
+NEVER:
+
+* SVG
+* HTML
+* drawings
+* fake plans
+
+==================================================
+REQUIRED OUTPUT FORMAT
+======================
+
+{
+"plot": {
+"width": 30,
+"depth": 40,
+"city": "Lucknow",
+"facing": "east"
+},
+"rooms": [
+{
+"type": "living_room",
+"x": 0,
+"y": 0,
+"width": 14,
+"height": 12,
+"floor": 1
+},
+{
+"type": "kitchen",
+"x": 14,
+"y": 0,
+"width": 8,
+"height": 10,
+"floor": 1
+}
+],
+"setbacks": {
+"front": 3,
+"rear": 2,
+"side": 1.5
+}
+}
+
+==================================================
+IMPORTANT
+=========
+
+The spatial JSON MUST contain:
+
+* coordinates
+* dimensions
+* adjacency-ready geometry
+* floor references
+
+WITHOUT coordinates:
+the canvas is meaningless.
+
+==================================================
+STEP 2 — CONNECT REAL CITY BYLAWS
+=================================
+
+The regulations database already exists.
+
+NOW:
+actually use it.
+
+==================================================
+GENERATION PIPELINE
+===================
+
+When user enters:
+
+“30x40 duplex in Lucknow”
+
+The system must:
+
+* query Lucknow bylaws
+* load FAR
+* load setbacks
+* load parking rules
+* inject those constraints into generation
+
+==================================================
+IMPORTANT
+=========
+
+Different cities MUST produce:
+
+# different outputs.
+
+Lucknow ≠ Mumbai
+
+No more generic generation.
+
+==================================================
+STEP 3 — REAL COMPLIANCE ENGINE
+===============================
+
+Replace ALL hardcoded compliance values.
+
+Compliance calculations must derive from:
+
+* actual plot dimensions
+* actual geometry
+* actual bylaws
+
+==================================================
+CALCULATE DYNAMICALLY
+=====================
+
+* FAR utilization
+* ground coverage
+* setback compliance
+* parking feasibility
+* buildability score
+* ventilation quality
+
+==================================================
+STEP 4 — REAL BLUEPRINT RENDERING
+=================================
+
+The SVG canvas must now render:
+
+# actual generated geometry.
+
+NO fallback layouts.
+
+NO default floorplan.
+
+==================================================
+SVG BLUEPRINT REQUIREMENTS
+==========================
+
+Render:
+
+* walls
+* rooms
+* dimensions
+* labels
+* setbacks
+* circulation zones
+
+Use:
+
+* real coordinates
+* actual room sizes
+* actual geometry data
+
+==================================================
+STEP 5 — ROOM ADJACENCY ENGINE
+==============================
+
+Implement real spatial rules.
+
+Examples:
+
+* kitchen near dining
+* bedrooms separated for privacy
+* staircase accessible
+* parking near road
+* bathrooms logically connected
+
+==================================================
+IMPORTANT
+=========
+
+This is the BEGINNING of:
+
+# computational architecture intelligence.
+
+==================================================
+STEP 6 — CONSTRAINT ENGINE
+==========================
+
+Use:
+https://github.com/apache/incubator-kie-optaplanner
+
+for:
+
+* room placement optimization
+* circulation efficiency
+* FAR optimization
+* footprint fitment
+
+==================================================
+STEP 7 — GEOMETRIC CONSTRAINTS
+==============================
+
+Use concepts from:
+https://github.com/NoteCAD/NoteCAD
+
+Implement:
+
+* snapping
+* alignment
+* parallel walls
+* geometric consistency
+
+==================================================
+STEP 8 — REAL BUILDABILITY PANEL
+================================
+
+The intelligence panel must now use:
+
+# real calculations.
+
+NO fake numbers.
+
+Show:
+
+* real FAR usage
+* real setbacks
+* real compliance
+* actual violations
+* real geometry analysis
+
+==================================================
+STEP 9 — EMPTY STATES
+=====================
+
+If generation fails:
+DO NOT show fake plans.
+
+Instead show:
+
+* empty drafting table
+* AI error state
+* retry option
+
+==================================================
+STEP 10 — REMOVE PLACEHOLDER DESIGN REEL
+========================================
+
+The current design reel is fake.
+
+Replace it with:
+
+* actual generated variations
+  OR
+* temporarily remove it
+
+NO static fake cards.
+
+==================================================
+WORKSPACE EXPERIENCE
+====================
+
+Maintain:
+
+* cinematic drafting atmosphere
+* computational spatial feeling
+* premium architecture UX
+
+BUT:
+prioritize:
+
+# REAL COMPUTATION OVER VISUALS.
+
+==================================================
+PERFORMANCE REQUIREMENTS
+========================
+
+Maintain:
+
+* optimized SVG rendering
+* efficient geometry updates
+* scalable JSON structure
+* modular generation pipeline
+
+==================================================
+MOST IMPORTANT PRIORITY
+=======================
+
+Priority order:
+
+1. real geometry
+2. real AI generation
+3. real compliance
+4. real spatial coordinates
+5. believable layouts
+6. procedural drafting
+7. UX polish
+
+NOT:
+
+* more homepage redesign
+* more dashboards
+* fake 3D tabs
+* decorative widgets
+
+==================================================
+CRITICAL SUCCESS CONDITION
+==========================
+
+After this phase:
+
+Different prompts MUST produce:
+
+# genuinely different layouts.
+
+Different cities MUST produce:
+
+# different compliance outputs.
+
+The canvas MUST reflect:
+
+# actual generated geometry.
+
+==================================================
+FINAL EXPERIENCE TARGET
+=======================
+
+Users should finally feel:
+
+# “This AI actually understands architecture and space.”
+
+NOT:
+
+# “this is a pretty mockup.”
