@@ -1,0 +1,432 @@
+# AI Architect India — PHASE 2 UPDATED PROMPT
+
+# AI Parsing + Indian Bylaws Integration + Compliance Intelligence
+
+You are continuing development of:
+
+# “AI Architect India”
+
+The platform foundation already exists:
+
+* premium homepage
+* SEO-first architecture
+* cinematic workspace shell
+* Supabase setup
+* spatial JSON schema
+* AI-ready architecture
+* routing system
+
+DO NOT redesign the visual language.
+
+Maintain:
+
+* cinematic architecture UX
+* computational interface feeling
+* immersive drafting atmosphere
+* futuristic spatial intelligence
+
+==================================================
+PHASE 2 OBJECTIVE
+=================
+
+This phase builds:
+
+# REAL Indian Buildability Intelligence
+
+Focus on:
+
+* AI parsing
+* regulation extraction
+* bylaws integration
+* compliance engine
+* buildability calculations
+* AI reasoning systems
+
+NOT:
+
+* advanced 3D
+* procedural geometry
+* BIM workflows
+
+==================================================
+CRITICAL NEW REQUIREMENT
+========================
+
+A bylaws archive file is now provided.
+
+Uploaded file:
+bylaws.rar
+
+This archive contains:
+
+* Indian building bylaws
+* development regulations
+* zoning rules
+* FAR rules
+* setback requirements
+* parking regulations
+* occupancy logic
+
+==================================================
+IMPORTANT
+=========
+
+The system must now:
+
+# integrate and process REAL bylaws data.
+
+This becomes:
+
+# the core moat of the platform.
+
+==================================================
+PRIMARY SYSTEM FLOW
+===================
+
+USER PROMPT
+→ AI Parsing Engine
+→ Bylaws Extraction Engine
+→ Rules Engine
+→ Compliance Engine
+→ Buildability Intelligence
+→ AI Spatial Reasoning
+
+==================================================
+OFFICIAL REPOSITORY INTEGRATIONS
+================================
+
+Use and integrate:
+
+1. Microsoft RulesEngine
+   https://github.com/microsoft/RulesEngine
+
+2. Apache OptaPlanner
+   https://github.com/apache/incubator-kie-optaplanner
+
+3. architect3d
+   https://github.com/amitukind/architect3d
+
+4. blueprint-js
+   https://github.com/aalavandhaann/blueprint-js
+
+==================================================
+
+1. BYLAWS INGESTION SYSTEM
+   ==================================================
+
+Build a modular bylaws ingestion pipeline.
+
+The uploaded bylaws archive:
+bylaws.rar
+
+must be:
+
+* extracted
+* parsed
+* indexed
+* structured
+* searchable
+
+==================================================
+BYLAWS PIPELINE
+===============
+
+Pipeline flow:
+
+RAR FILE
+→ PDF Extraction
+→ OCR/Text Parsing
+→ Rule Structuring
+→ JSON Conversion
+→ Regulation Database
+
+==================================================
+IMPORTANT
+=========
+
+The system should automatically detect:
+
+* FAR values
+* setbacks
+* parking rules
+* road width rules
+* height restrictions
+* occupancy types
+* zoning categories
+
+==================================================
+2. AI RULE EXTRACTION ENGINE
+============================
+
+Use AI to convert raw bylaws text into structured JSON.
+
+Example output:
+
+{
+"state": "UP",
+"city": "Lucknow",
+"zone_type": "Residential",
+"far": 2.0,
+"front_setback": 3,
+"rear_setback": 2,
+"side_setback": 1.5,
+"max_height": 15,
+"parking_ratio": "1 per 100 sqm"
+}
+
+==================================================
+IMPORTANT
+=========
+
+The AI should NEVER hallucinate rules.
+
+Use:
+
+* confidence scoring
+* validation checks
+* source references
+* manual override capability
+
+==================================================
+3. REGULATION DATABASE
+======================
+
+Expand Supabase schema.
+
+Create tables:
+
+* states
+* cities
+* bylaws_documents
+* regulations
+* zoning_rules
+* parking_rules
+* occupancy_rules
+* road_rules
+* compliance_rules
+* regulation_versions
+
+==================================================
+IMPORTANT FEATURE
+=================
+
+Support:
+
+# regulation versioning
+
+Because bylaws change over time.
+
+==================================================
+4. RULES ENGINE INTEGRATION
+===========================
+
+Integrate:
+https://github.com/microsoft/RulesEngine
+
+Use for:
+
+* compliance evaluation
+* FAR validation
+* setback validation
+* parking validation
+* zoning validation
+* road-width checks
+
+==================================================
+EXAMPLE RULE
+============
+
+IF:
+plot_area < 100 sqm
+
+THEN:
+max_height = 10m
+
+==================================================
+5. AI PROMPT PARSING
+====================
+
+Build natural-language parsing system.
+
+INPUT:
+“30x40 east-facing duplex in Lucknow with parking”
+
+OUTPUT:
+
+{
+"plot": {
+"width": 30,
+"depth": 40,
+"city": "Lucknow",
+"facing": "east"
+},
+"building": {
+"type": "duplex",
+"parking": true,
+"floors": 2
+}
+}
+
+==================================================
+6. BUILDABILITY ENGINE
+======================
+
+Create modular calculation services.
+
+Functions:
+
+calculatePlotArea()
+calculateFAR()
+calculateBuildableArea()
+calculateCoverage()
+calculateParkingRequirement()
+calculateSetbacks()
+
+==================================================
+7. AI SPATIAL REASONING PANEL
+=============================
+
+The AI workspace should feel:
+
+# “computational and analytical.”
+
+Add live states:
+
+* Parsing plot
+* Reading bylaws
+* Extracting regulations
+* Validating FAR
+* Evaluating setbacks
+* Checking zoning
+* Running compliance analysis
+
+==================================================
+8. SEO + AI SEARCH INFRASTRUCTURE
+=================================
+
+Build dynamic SEO pages using REAL bylaws data.
+
+Examples:
+
+/lucknow-building-bylaws
+/noida-far-rules
+/up-parking-regulations
+/setback-rules-gurgaon
+
+==================================================
+SEO REQUIREMENTS
+================
+
+Every page must support:
+
+* schema.org
+* OpenGraph
+* semantic headings
+* FAQ blocks
+* AI-search optimization
+* internal linking
+
+==================================================
+9. INTERNAL LINKING SYSTEM
+==========================
+
+Automatically connect:
+
+* city pages
+* calculators
+* bylaws pages
+* vastu pages
+* house-plan pages
+
+==================================================
+10. WORKSPACE EXPERIENCE
+========================
+
+The workspace should now feel:
+
+# “AI buildability command center.”
+
+NOT:
+
+* dashboard SaaS
+* static analytics UI
+
+==================================================
+CENTER CANVAS
+=============
+
+Continue using:
+
+* immersive blueprint shell
+* drafting atmosphere
+* believable placeholders
+
+DO NOT fully implement:
+
+* procedural geometry
+* real-time extrusion
+
+Yet.
+
+==================================================
+PERFORMANCE REQUIREMENTS
+========================
+
+Maintain:
+
+* scalable architecture
+* modular services
+* optimized parsing
+* lazy loading
+* efficient database indexing
+
+==================================================
+PHASE 2 DELIVERABLES
+====================
+
+Build:
+
+1. Bylaws ingestion system
+2. PDF/OCR extraction pipeline
+3. AI rule extraction engine
+4. Structured regulation database
+5. Rules engine integration
+6. AI prompt parser
+7. Buildability calculations
+8. AI reasoning interface
+9. Dynamic bylaws SEO pages
+10. Internal linking system
+
+==================================================
+MOST IMPORTANT RULE
+===================
+
+This phase is about:
+
+# “real regulation intelligence.”
+
+NOT:
+
+* fake AI visuals
+* random layouts
+* decorative UI polish
+
+==================================================
+FINAL EXPERIENCE TARGET
+=======================
+
+The product should now feel like:
+
+# “AI that understands Indian land regulations and buildability.”
+
+Users should feel:
+
+* intelligence
+* trust
+* architectural reasoning
+* computational analysis
+* compliance awareness
+
+NOT:
+
+# “AI floorplan toy”
