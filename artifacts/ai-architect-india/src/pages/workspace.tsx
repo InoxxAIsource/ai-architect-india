@@ -3,7 +3,7 @@ import { Layout } from "@/components/layout";
 import { useGenerateArchitecture, useListGenerations, getListGenerationsQueryKey } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { motion, AnimatePresence } from "framer-motion";
-import { Loader2, Zap, History, Layers, ChevronRight, RotateCcw, AlertTriangle, Box, Map, GitBranch, Pencil, MousePointer } from "lucide-react";
+import { Loader2, Zap, ChevronRight, RotateCcw, Box, Map, GitBranch, MousePointer, Move } from "lucide-react";
 import { ThreeViewer } from "@/components/ThreeViewer";
 
 // ─── Types (mirrors layout-engine.ts) ────────────────────────────────────────
@@ -90,16 +90,16 @@ const ZONE_STYLE: Record<RoomZone, { fill: string; fillOpacity: number; label: s
 // ─── AI compute log ───────────────────────────────────────────────────────────
 
 const AI_STEPS = [
-  { id: "parse",       label: "Parsing site geometry",        color: "text-cyan-400"  },
-  { id: "bylaws",      label: "Loading city bylaws",          color: "text-amber-400" },
-  { id: "far",         label: "Evaluating FAR envelope",      color: "text-amber-400" },
-  { id: "setback",     label: "Computing setback zones",      color: "text-green-400" },
-  { id: "adjacency",   label: "Building adjacency graph",     color: "text-cyan-400"  },
-  { id: "circulation", label: "Generating circulation paths", color: "text-cyan-400"  },
-  { id: "vastu",       label: "Applying vastu constraints",   color: "text-amber-400" },
-  { id: "walls",       label: "Generating wall system",       color: "text-green-400" },
-  { id: "openings",    label: "Placing doors & windows",      color: "text-green-400" },
-  { id: "compliance",  label: "Validating compliance",        color: "text-green-400" },
+  { id: "parse",       label: "Parsing site geometry",        color: "#0284c7" },
+  { id: "bylaws",      label: "Loading city bylaws",          color: "#d97706" },
+  { id: "far",         label: "Evaluating FAR envelope",      color: "#d97706" },
+  { id: "setback",     label: "Computing setback zones",      color: "#059669" },
+  { id: "adjacency",   label: "Building adjacency graph",     color: "#0284c7" },
+  { id: "circulation", label: "Generating circulation paths", color: "#0284c7" },
+  { id: "vastu",       label: "Applying vastu constraints",   color: "#d97706" },
+  { id: "walls",       label: "Generating wall system",       color: "#059669" },
+  { id: "openings",    label: "Placing doors & windows",      color: "#059669" },
+  { id: "compliance",  label: "Validating compliance",        color: "#059669" },
 ];
 
 function AiComputeLog({ running }: { running: boolean }) {
@@ -114,14 +114,16 @@ function AiComputeLog({ running }: { running: boolean }) {
   }, [running]);
   if (!running && step === 0) return null;
   return (
-    <div className="space-y-1.5 py-2">
+    <div style={{ paddingTop: 4, paddingBottom: 4 }}>
       {AI_STEPS.slice(0, Math.max(step + 1, 1)).map((st, i) => (
-        <motion.div key={st.id} initial={{ opacity: 0, x: -8 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.2 }}
-          className="flex items-center gap-2 font-mono text-xs">
-          {i < step ? <span className="text-green-400">✓</span>
-            : i === step && running ? <Loader2 className="w-3 h-3 text-primary animate-spin" />
-            : <span className="text-muted-foreground/30">·</span>}
-          <span className={i <= step ? st.color : "text-muted-foreground/30"}>{st.label}</span>
+        <motion.div key={st.id} initial={{ opacity: 0, x: -6 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.18 }}
+          style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 3 }}>
+          {i < step
+            ? <span style={{ fontSize: 9, color: '#059669', flexShrink: 0 }}>✓</span>
+            : i === step && running
+              ? <Loader2 style={{ width: 9, height: 9, color: '#d97706', flexShrink: 0 }} className="animate-spin" />
+              : <span style={{ fontSize: 9, color: '#d4d4d4', flexShrink: 0 }}>·</span>}
+          <span style={{ fontSize: 10, color: i <= step ? st.color : '#d4d4d4' }}>{st.label}</span>
         </motion.div>
       ))}
     </div>
@@ -583,15 +585,16 @@ function FloorPlan({ floor, spatialJson, ox, oy, planW, planH, showDoors, editRo
 
 // ─── Blueprint Canvas ─────────────────────────────────────────────────────────
 
-function BlueprintCanvas({ spatialJson, active, error }: {
+function BlueprintCanvas({ spatialJson, active, error, editMode = false, onRoomSelect }: {
   spatialJson?: SpatialJson | null;
   active: boolean;
   error?: string | null;
+  editMode?: boolean;
+  onRoomSelect?: (room: LayoutRoom | null) => void;
 }) {
   // ── Edit state + refs — hooks must come before any early return ─────────────
   const [editRooms, setEditRooms] = useState<LayoutRoom[] | null>(null);
   const [selectedIdx, setSelectedIdx] = useState<number | null>(null);
-  const [editMode, setEditMode] = useState(false);
   const svgRef    = useRef<SVGSVGElement>(null);
   const dragRef   = useRef<{ roomIdx: number; startSvgX: number; startSvgY: number; startRoomX: number; startRoomY: number } | null>(null);
   const scaleRef  = useRef({ scX: 1, scY: 1 });
@@ -599,7 +602,6 @@ function BlueprintCanvas({ spatialJson, active, error }: {
   useEffect(() => {
     setEditRooms(null);
     setSelectedIdx(null);
-    setEditMode(false);
   }, [spatialJson]);
 
   // ── Event handlers (safe to call even when spatialJson is null) ─────────────
@@ -623,6 +625,7 @@ function BlueprintCanvas({ spatialJson, active, error }: {
     const room = base[roomIdx];
     if (!room) return;
     setSelectedIdx(roomIdx);
+    onRoomSelect?.(room);
     dragRef.current = { roomIdx, startSvgX: pt.x, startSvgY: pt.y, startRoomX: room.x, startRoomY: room.y };
     (e.target as SVGElement).setPointerCapture(e.pointerId);
   };
@@ -652,11 +655,10 @@ function BlueprintCanvas({ spatialJson, active, error }: {
   // ── Early returns ────────────────────────────────────────────────────────────
   if (error) {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center gap-4 border border-dashed border-red-500/30 bg-background/50">
-        <AlertTriangle className="w-8 h-8 text-red-400/60" />
-        <div className="text-center space-y-1">
-          <p className="font-mono text-xs text-red-400">Generation failed</p>
-          <p className="font-mono text-[10px] text-muted-foreground/50 max-w-xs">{error}</p>
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12, background: '#fef2f2', border: '1px dashed #fca5a5' }}>
+        <div style={{ textAlign: 'center' }}>
+          <p style={{ fontSize: 12, color: '#dc2626', marginBottom: 4 }}>Generation failed</p>
+          <p style={{ fontSize: 11, color: '#9ca3af', maxWidth: 280 }}>{error}</p>
         </div>
       </div>
     );
@@ -664,19 +666,20 @@ function BlueprintCanvas({ spatialJson, active, error }: {
 
   if (!spatialJson?.rooms?.length) {
     return (
-      <div className="flex-1 flex flex-col items-center justify-center gap-4 bg-background/50">
-        <svg viewBox="0 0 200 160" className="w-48 h-36 opacity-10">
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 16, background: '#f0ede8' }}>
+        <svg viewBox="0 0 200 160" style={{ width: 160, height: 120, opacity: 0.18 }}>
           <defs>
             <pattern id="eg" width="20" height="20" patternUnits="userSpaceOnUse">
-              <path d="M 20 0 L 0 0 0 20" fill="none" stroke="hsl(var(--primary))" strokeWidth="0.4" />
+              <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#9ca3af" strokeWidth="0.5" />
             </pattern>
           </defs>
           <rect width="200" height="160" fill="url(#eg)" />
-          <rect x="20" y="20" width="160" height="120" fill="none" stroke="hsl(var(--primary))" strokeWidth="1" strokeDasharray="6 3" />
+          <rect x="20" y="20" width="160" height="120" fill="none" stroke="#6b7280" strokeWidth="1.2" strokeDasharray="8 4" />
+          <text x="100" y="92" textAnchor="middle" fill="#9ca3af" fontSize="9" fontFamily="Arial, sans-serif" letterSpacing="2">DRAFTING TABLE</text>
         </svg>
-        <div className="text-center space-y-1">
-          <p className="font-mono text-xs text-muted-foreground/50">Drafting table ready</p>
-          <p className="font-mono text-[10px] text-muted-foreground/30">Describe a plot to generate spatial layout</p>
+        <div style={{ textAlign: 'center' }}>
+          <p style={{ fontSize: 12, color: '#9ca3af', marginBottom: 4 }}>No layout generated yet</p>
+          <p style={{ fontSize: 11, color: '#d4d4d4' }}>Describe a plot in the AI Copilot panel</p>
         </div>
       </div>
     );
@@ -709,41 +712,25 @@ function BlueprintCanvas({ spatialJson, active, error }: {
   const selectedName = selectedIdx != null ? (editRooms ?? spatialJson.rooms)[selectedIdx]?.name : null;
 
   return (
-    <div className="relative w-full h-full flex flex-col overflow-hidden">
+    <div className="relative w-full h-full flex flex-col overflow-hidden" style={{ background: '#f0ede8' }}>
 
-      {/* ── Edit mode toolbar overlay ── */}
-      <div className="absolute top-10 right-2 z-10 flex flex-col gap-1.5 pointer-events-auto">
-        <button
-          onClick={() => { setEditMode((m) => !m); if (editMode) setSelectedIdx(null); }}
-          title={editMode ? "Exit edit mode" : "Enter edit mode to drag rooms"}
-          className={`flex items-center gap-1.5 px-2.5 py-1.5 font-mono text-[9px] uppercase tracking-widest border transition-colors backdrop-blur-sm shadow-sm ${
-            editMode
-              ? "bg-primary text-primary-foreground border-primary"
-              : "bg-white/90 border-border/60 text-muted-foreground hover:text-foreground"
-          }`}>
-          {editMode ? <MousePointer className="w-2.5 h-2.5" /> : <Pencil className="w-2.5 h-2.5" />}
-          {editMode ? "Moving" : "Edit"}
-        </button>
-        {editRooms && (
+      {/* ── Reset button — only when rooms have been manually moved ── */}
+      {editRooms && (
+        <div style={{ position: 'absolute', top: 10, right: 10, zIndex: 10 }}>
           <button
-            onClick={() => { setEditRooms(null); setSelectedIdx(null); }}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 font-mono text-[9px] uppercase tracking-widest border border-red-400/40 text-red-500/80 hover:text-red-600 bg-white/90 backdrop-blur-sm shadow-sm transition-colors">
-            <RotateCcw className="w-2.5 h-2.5" />
-            Reset
+            onClick={() => { setEditRooms(null); setSelectedIdx(null); onRoomSelect?.(null); }}
+            style={{ display: 'flex', alignItems: 'center', gap: 5, padding: '5px 10px', fontSize: 10, background: '#ffffff', border: '1px solid #e5e5e5', borderRadius: 4, color: '#6b7280', cursor: 'pointer', boxShadow: '0 1px 4px rgba(0,0,0,0.08)' }}>
+            <RotateCcw style={{ width: 10, height: 10 }} />
+            Reset layout
           </button>
-        )}
-        {selectedName && editMode && (
-          <div className="px-2 py-1 bg-amber-400/90 font-mono text-[8px] font-bold text-black truncate max-w-[80px] shadow-sm">
-            {selectedName}
-          </div>
-        )}
-      </div>
+        </div>
+      )}
 
       <div className="flex-1 relative overflow-hidden">
         <svg ref={svgRef}
           viewBox={`0 0 ${SVG_W} ${SVG_H}`}
           className="absolute inset-0 w-full h-full"
-          style={{ cursor: editMode ? "default" : "default" }}
+          style={{ cursor: editMode ? "crosshair" : "default" }}
           onPointerMove={handleSvgPointerMove}
           onPointerUp={handleSvgPointerUp}
           onPointerLeave={handleSvgPointerUp}>
@@ -810,135 +797,356 @@ function BlueprintCanvas({ spatialJson, active, error }: {
       </div>
 
       {/* Legend strip */}
-      <div className="shrink-0 flex items-center gap-4 px-4 py-1.5 border-t border-border bg-card/80">
-        <span className="font-mono text-[8px] text-muted-foreground/60 uppercase tracking-widest">Legend</span>
+      <div style={{ flexShrink: 0, display: 'flex', alignItems: 'center', gap: 10, padding: '5px 16px', borderTop: '1px solid #e8e5e2', background: '#ffffff' }}>
+        <span style={{ fontSize: 9, color: '#d4d4d4', textTransform: 'uppercase', letterSpacing: '0.1em' }}>Legend</span>
         {([
           { c: "#1a1a1a", label: "WALL"    },
           { c: "#1565c0", label: "WINDOW"  },
-          { c: "#e8e8e8", label: "STAIR", border: "#424242" },
-          { c: "#fff8e1", label: "PUBLIC",  border: "#bbb" },
-          { c: "#e3f2fd", label: "PRIVATE", border: "#bbb" },
-          { c: "#e0f2f1", label: "SERVICE", border: "#bbb" },
+          { c: "#e8e8e8", label: "STAIR",   border: "#aaa" },
+          { c: "#fff8e1", label: "PUBLIC",  border: "#d4c78a" },
+          { c: "#e3f2fd", label: "PRIVATE", border: "#90b8d4" },
+          { c: "#e0f2f1", label: "SERVICE", border: "#80c4bc" },
           { c: "#5a9147", label: "GARDEN"  },
-        ] as Array<{ c: string; label: string; op?: number; border?: string }>).map(({ c, label, op = 1, border }) => (
-          <div key={label} className="flex items-center gap-1.5">
-            <div className="w-4 h-2 rounded-sm border"
-              style={{ background: c, opacity: op, borderColor: border ?? c }} />
-            <span className="font-mono text-[7px] text-muted-foreground/55">{label}</span>
+        ] as Array<{ c: string; label: string; border?: string }>).map(({ c, label, border }) => (
+          <div key={label} style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+            <div style={{ width: 14, height: 7, borderRadius: 1, border: `1px solid ${border ?? c}`, background: c, flexShrink: 0 }} />
+            <span style={{ fontSize: 9, color: '#9ca3af' }}>{label}</span>
           </div>
         ))}
-        <div className="flex-1" />
-        <span className="font-mono text-[8px] text-primary/40">
-          {plot.width.toFixed(1)}m × {plot.depth.toFixed(1)}m · {totalFloors > 1 ? `G+${totalFloors - 1}` : "GROUND"} · SPATIAL ENGINE v6
+        <div style={{ flex: 1 }} />
+        {selectedName && (
+          <span style={{ fontSize: 9, color: '#d97706', fontWeight: 600 }}>{selectedName}</span>
+        )}
+        <span style={{ fontSize: 9, color: '#d4d4d4', fontFamily: 'monospace' }}>
+          {plot.width.toFixed(1)}m × {plot.depth.toFixed(1)}m · {totalFloors > 1 ? `G+${totalFloors - 1}` : "GROUND"} · ENGINE v8
         </span>
       </div>
     </div>
   );
 }
 
-// ─── Radial gauge ─────────────────────────────────────────────────────────────
 
-function RadialGauge({ value, max, label, unit = "", decimals = 0 }: {
-  value: number; max: number; label: string; unit?: string; decimals?: number;
+// ─── Tool mode ─────────────────────────────────────────────────────────────────
+
+type ToolMode = "select" | "pan";
+
+// ─── Bottom toolbar ────────────────────────────────────────────────────────────
+
+function BottomToolbar({ tool, setTool, viewMode, setViewMode, hasGeneration }: {
+  tool: ToolMode;
+  setTool: (t: ToolMode) => void;
+  viewMode: "plan" | "3d";
+  setViewMode: (v: "plan" | "3d") => void;
+  hasGeneration: boolean;
 }) {
-  const pct  = Math.min(value / max, 1);
-  const r    = 28; const circ = 2 * Math.PI * r;
-  const offset = circ - pct * circ * 0.75;
-  const ok     = pct < 0.92;
-  const display = decimals > 0 ? value.toFixed(decimals) : Math.round(value);
+  const btn = (
+    active: boolean,
+    onClick: () => void,
+    icon: React.ReactNode,
+    label: string,
+    disabled = false,
+  ) => (
+    <button
+      onClick={onClick}
+      disabled={disabled}
+      title={label}
+      style={{
+        display: "flex", alignItems: "center", gap: 5, padding: "5px 11px",
+        fontSize: 11, fontWeight: active ? 600 : 400,
+        color: active ? "#1f1f1f" : "#9ca3af",
+        background: active ? "#f5f5f2" : "transparent",
+        border: "none", borderRadius: 6,
+        cursor: disabled ? "not-allowed" : "pointer",
+        opacity: disabled ? 0.38 : 1, transition: "all 0.12s",
+      }}>
+      {icon}
+      <span>{label}</span>
+    </button>
+  );
   return (
-    <div className="flex flex-col items-center gap-1">
-      <svg width="72" height="64" viewBox="0 0 72 64">
-        <circle cx="36" cy="42" r={r} fill="none" stroke="hsl(var(--border))" strokeWidth="4"
-          strokeDasharray={`${circ * 0.75} ${circ * 0.25}`} strokeDashoffset={circ * 0.125}
-          transform="rotate(135 36 42)" strokeLinecap="round" />
-        <motion.circle cx="36" cy="42" r={r} fill="none"
-          stroke={ok ? "hsl(var(--primary))" : "#ef4444"} strokeWidth="4"
-          strokeDasharray={`${circ * 0.75} ${circ * 0.25}`}
-          initial={{ strokeDashoffset: circ }}
-          animate={{ strokeDashoffset: offset }}
-          transition={{ duration: 1, ease: "easeOut" }}
-          transform="rotate(135 36 42)" strokeLinecap="round" />
-        <text x="36" y="45" textAnchor="middle" fill="hsl(var(--foreground))" fontSize="11"
-          fontFamily="Space Mono, monospace" fontWeight="bold">{display}{unit}</text>
-      </svg>
-      <span className="font-mono text-[9px] text-muted-foreground uppercase tracking-widest">{label}</span>
-      <span className="font-mono text-[9px] text-muted-foreground/50">max {max}{unit}</span>
+    <div style={{
+      display: "flex", alignItems: "center", gap: 2,
+      background: "#ffffff", border: "1px solid #e5e5e5",
+      borderRadius: 32, padding: "4px 8px",
+      boxShadow: "0 2px 12px rgba(0,0,0,0.10)",
+    }}>
+      {btn(tool === "select", () => setTool("select"), <MousePointer size={13} />, "Select")}
+      {btn(tool === "pan",    () => setTool("pan"),    <Move size={13} />,         "Pan")}
+      <div style={{ width: 1, height: 18, background: "#e5e5e5", margin: "0 3px" }} />
+      {btn(viewMode === "plan", () => setViewMode("plan"), <Map size={13} />,  "2D Plan")}
+      {btn(viewMode === "3d",   () => { if (hasGeneration) setViewMode("3d"); },
+        <Box size={13} />, "3D View", !hasGeneration)}
     </div>
   );
 }
 
-function SetbackBar({ label, value, required }: { label: string; value: number; required: number }) {
-  const pass = value >= required;
-  const pct  = Math.min((value / (required * 2.2)) * 100, 100);
+// ─── Inspector helpers ──────────────────────────────────────────────────────────
+
+function InspRow({ label, value, mono = false, accent = false }: {
+  label: string; value: string | number; mono?: boolean; accent?: boolean;
+}) {
   return (
-    <div className="space-y-1">
-      <div className="flex justify-between font-mono text-[10px]">
-        <span className="text-muted-foreground">{label}</span>
-        <span className={pass ? "text-green-400" : "text-red-400"}>
-          {value}m <span className="text-muted-foreground/40">(min {required}m)</span>
-        </span>
+    <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", paddingBottom: 6, gap: 8 }}>
+      <span style={{ fontSize: 11, color: "#9ca3af", flexShrink: 0 }}>{label}</span>
+      <span style={{
+        fontSize: 11, color: accent ? "#1f1f1f" : "#6b7280",
+        fontWeight: accent ? 600 : 400,
+        fontFamily: mono ? "monospace" : "inherit",
+        textAlign: "right", wordBreak: "break-word",
+      }}>
+        {value}
+      </span>
+    </div>
+  );
+}
+
+function InspSection({ title }: { title: string }) {
+  return (
+    <div style={{
+      fontSize: 9, fontWeight: 700, letterSpacing: "0.1em",
+      textTransform: "uppercase", color: "#d4d4d4",
+      marginTop: 16, marginBottom: 8,
+      paddingBottom: 4, borderBottom: "1px solid #f5f5f2",
+    }}>
+      {title}
+    </div>
+  );
+}
+
+// ─── Inspector panel ────────────────────────────────────────────────────────────
+
+const VASTU_MAP: Record<string, string> = {
+  kitchen:        "SE corner — Agni Kon ✓",
+  master_bedroom: "SW corner — Grihasthi ✓",
+  puja_room:      "NE corner — Ishaan ✓",
+  living_room:    "NW front — Vayu ✓",
+  foyer:          "North entrance ✓",
+};
+
+function InspectorPanel({ spatial, compliance, selectedRoom }: {
+  spatial: SpatialJson | null | undefined;
+  compliance: ComplianceReport | null | undefined;
+  selectedRoom: LayoutRoom | null;
+}) {
+  if (selectedRoom) {
+    const ftW  = Math.round(selectedRoom.width  / 0.3048);
+    const ftH  = Math.round(selectedRoom.height / 0.3048);
+    const area = (selectedRoom.width * selectedRoom.height).toFixed(1);
+    const vastu = VASTU_MAP[selectedRoom.type] ?? null;
+    return (
+      <div style={{ padding: "14px 16px" }}>
+        <div style={{ fontSize: 13, fontWeight: 700, color: "#1f1f1f", marginBottom: 2 }}>
+          {selectedRoom.name}
+        </div>
+        <div style={{ fontSize: 10, color: "#9ca3af", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 14 }}>
+          {selectedRoom.zone} · Floor {selectedRoom.floor}
+        </div>
+        <InspSection title="Dimensions" />
+        <InspRow label="Area"  value={`${area} m²`}                            mono accent />
+        <InspRow label="Width" value={`${ftW}′ (${selectedRoom.width.toFixed(2)}m)`}  mono />
+        <InspRow label="Depth" value={`${ftH}′ (${selectedRoom.height.toFixed(2)}m)`} mono />
+        <InspSection title="Properties" />
+        <InspRow label="Zone"  value={selectedRoom.zone}                    accent />
+        <InspRow label="Type"  value={selectedRoom.type.replace(/_/g, " ")} />
+        <InspRow label="Floor" value={`Floor ${selectedRoom.floor}`} />
+        {vastu && (
+          <>
+            <InspSection title="Vastu" />
+            <div style={{ fontSize: 11, color: "#16a34a", lineHeight: 1.5 }}>{vastu}</div>
+          </>
+        )}
       </div>
-      <div className="w-full h-1 bg-background border border-border/50">
-        <motion.div className={`h-full ${pass ? "bg-primary" : "bg-red-500"}`}
-          initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 0.8, delay: 0.2 }} />
+    );
+  }
+
+  if (!spatial) {
+    return (
+      <div style={{ padding: "40px 16px", textAlign: "center" }}>
+        <div style={{ fontSize: 11, color: "#d4d4d4", lineHeight: 2.2 }}>
+          Select a room to<br />inspect properties,<br />or generate a layout.
+        </div>
+      </div>
+    );
+  }
+
+  const score = compliance?.overall_score;
+  const scoreColor = !score ? "#9ca3af" : score >= 90 ? "#16a34a" : score >= 75 ? "#d97706" : "#dc2626";
+  const scoreLabel = !score ? "—" : score >= 90 ? "Excellent" : score >= 75 ? "Good" : score >= 60 ? "Marginal" : "Violations";
+
+  return (
+    <div style={{ padding: "12px 16px 32px" }}>
+
+      {compliance && (
+        <div style={{
+          display: "flex", alignItems: "center", justifyContent: "space-between",
+          padding: "10px 12px", background: "#fafaf8", border: "1px solid #f0ede8",
+          borderRadius: 6, marginBottom: 2,
+        }}>
+          <div>
+            <div style={{ fontSize: 9, color: "#9ca3af", textTransform: "uppercase", letterSpacing: "0.08em", marginBottom: 3 }}>
+              Compliance
+            </div>
+            <div style={{ fontSize: 11, color: scoreColor, fontWeight: 600 }}>{scoreLabel}</div>
+          </div>
+          <div style={{ fontSize: 26, fontWeight: 700, color: scoreColor, fontFamily: "monospace" }}>
+            {score}%
+          </div>
+        </div>
+      )}
+
+      <InspSection title="Plot" />
+      <InspRow label="Size"        value={`${Math.round(spatial.plot.width/0.3048)}′ × ${Math.round(spatial.plot.depth/0.3048)}′`} mono />
+      <InspRow label="Area"        value={`${spatial.plot.area ?? Math.round(spatial.plot.width * spatial.plot.depth)} m²`} mono />
+      <InspRow label="Orientation" value={`${spatial.plot.facing ?? "North"}-facing`} />
+      {spatial.plot.city && <InspRow label="City" value={spatial.plot.city} />}
+      <InspRow label="Floors"  value={`G+${spatial.floors - 1}`} />
+      <InspRow label="Type"    value={spatial.building_type ?? "Residential"} />
+
+      {compliance && (
+        <>
+          <InspSection title="FAR & Coverage" />
+          <InspRow label="FAR"      value={`${compliance.far_utilized.toFixed(2)} / ${compliance.far_limit.toFixed(1)}`}         mono />
+          <InspRow label="Coverage" value={`${compliance.ground_coverage.toFixed(1)}% / ${compliance.ground_coverage_limit}%`}  mono />
+          <InspRow label="Height"   value={`${compliance.max_height}m / ${compliance.height_limit}m`}                           mono />
+
+          <InspSection title="Setbacks" />
+          {([
+            { l: "Front", v: compliance.setback_front, req: compliance.setback_front_required },
+            { l: "Side",  v: compliance.setback_side,  req: compliance.setback_side_required  },
+            { l: "Rear",  v: compliance.setback_rear,  req: compliance.setback_rear_required  },
+          ]).map(({ l, v, req }) => (
+            <div key={l} style={{ display: "flex", justifyContent: "space-between", paddingBottom: 6 }}>
+              <span style={{ fontSize: 11, color: "#9ca3af" }}>{l}</span>
+              <span style={{ fontSize: 11, fontFamily: "monospace", color: v >= req ? "#16a34a" : "#dc2626" }}>
+                {v}m {v >= req ? "✓" : `(min ${req}m)`}
+              </span>
+            </div>
+          ))}
+
+          {compliance.checks && compliance.checks.length > 0 && (
+            <>
+              <InspSection title="Code Checks" />
+              {compliance.checks.map((c, i) => (
+                <div key={i} style={{ display: "flex", gap: 6, marginBottom: 5 }}>
+                  <span style={{ fontSize: 10, color: c.status === "pass" ? "#16a34a" : c.status === "warn" ? "#d97706" : "#dc2626", flexShrink: 0, fontWeight: 700 }}>
+                    {c.status === "pass" ? "✓" : c.status === "warn" ? "⚠" : "✗"}
+                  </span>
+                  <span style={{ fontSize: 10, color: "#9ca3af", flex: 1, lineHeight: 1.4 }}>{c.rule}</span>
+                </div>
+              ))}
+            </>
+          )}
+        </>
+      )}
+
+      <InspSection title="Room Schedule" />
+      {spatial.rooms
+        .filter(r => r.zone !== "stair")
+        .map((r, i) => (
+          <div key={i} style={{ display: "flex", justifyContent: "space-between", paddingBottom: 4 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
+              <div style={{ width: 6, height: 6, borderRadius: 1, background: ZONE_STYLE[r.zone]?.fill ?? "#e5e5e5", flexShrink: 0, border: "1px solid rgba(0,0,0,0.08)" }} />
+              <span style={{ fontSize: 10, color: "#6b7280" }}>
+                {r.name}
+                {r.floor > 1 && <span style={{ color: "#d4d4d4" }}> F{r.floor}</span>}
+              </span>
+            </div>
+            <span style={{ fontSize: 10, color: "#9ca3af", fontFamily: "monospace" }}>{r.area}m²</span>
+          </div>
+        ))}
+      <div style={{ borderTop: "1px solid #f5f5f2", marginTop: 4, paddingTop: 8, display: "flex", justifyContent: "space-between" }}>
+        <span style={{ fontSize: 11, color: "#9ca3af" }}>Total Built</span>
+        <span style={{ fontSize: 11, fontWeight: 700, color: "#1f1f1f", fontFamily: "monospace" }}>{spatial.total_built_area} m²</span>
+      </div>
+
+      {compliance?.recommendations && compliance.recommendations.length > 0 && (
+        <>
+          <InspSection title="Recommendations" />
+          {compliance.recommendations.map((rec, i) => (
+            <div key={i} style={{ fontSize: 10, color: "#9ca3af", lineHeight: 1.6, borderLeft: "2px solid #f0ede8", paddingLeft: 8, marginBottom: 6 }}>
+              {rec}
+            </div>
+          ))}
+        </>
+      )}
+    </div>
+  );
+}
+
+// ─── History item ───────────────────────────────────────────────────────────────
+
+function HistoryItem({ gen, isActive, onClick }: {
+  gen: {
+    id?: number | null;
+    prompt?: string | null;
+    status?: string | null;
+    city?: string | null;
+    spatialJson?: unknown;
+    complianceReport?: unknown;
+  };
+  isActive: boolean;
+  onClick: () => void;
+}) {
+  const sj   = gen.spatialJson as SpatialJson | null;
+  const comp = gen.complianceReport as ComplianceReport | null;
+  const rCount = sj?.rooms?.filter(r => r.zone !== "stair").length ?? 0;
+  return (
+    <div
+      onClick={onClick}
+      style={{
+        padding: "9px 12px", cursor: "pointer", borderRadius: 6,
+        background: isActive ? "#fafaf8" : "transparent",
+        borderLeft: `3px solid ${isActive ? "#d97706" : "transparent"}`,
+        marginBottom: 1, transition: "background 0.12s",
+      }}>
+      <div style={{ fontSize: 11, color: "#374151", lineHeight: 1.45, marginBottom: 3 }}>
+        {gen.prompt}
+      </div>
+      <div style={{ fontSize: 10, color: "#9ca3af" }}>
+        {rCount > 0 && `${rCount} rooms`}
+        {gen.city && ` · ${gen.city}`}
+        {comp?.overall_score != null && ` · ${comp.overall_score}%`}
       </div>
     </div>
   );
 }
 
-function CheckRow({ check }: { check: ComplianceCheck }) {
-  const color = check.status === "pass" ? "text-green-400" : check.status === "warn" ? "text-amber-400" : "text-red-400";
-  const icon  = check.status === "pass" ? "✓" : check.status === "warn" ? "⚠" : "✗";
-  return (
-    <div className="flex items-center justify-between font-mono text-[10px]">
-      <span className={`${color} mr-1.5 shrink-0`}>{icon}</span>
-      <span className="text-muted-foreground flex-1">{check.rule}</span>
-      <span className={color}>{String(check.value)}</span>
-    </div>
-  );
-}
-
-// ─── Workspace main ───────────────────────────────────────────────────────────
+// ─── Workspace main ─────────────────────────────────────────────────────────────
 
 const VASTU_CHECKS = [
-  { label: "Main Entrance (North / Shubh)",      icon: "✓", roomType: "porch",          dir: "North"      },
-  { label: "Kitchen in South-East (Agni Kon)",   icon: "✓", roomType: "kitchen",        dir: "South-East" },
-  { label: "Puja Room in North-East (Ishaan)",   icon: "✓", roomType: "puja_room",      dir: "North-East" },
-  { label: "Master Bedroom South-West",          icon: "✓", roomType: "master_bedroom", dir: "South-West" },
-  { label: "Circulation Hallway Generated",      icon: "✓", roomType: "corridor",       dir: "Central"    },
+  { label: "Main Entrance (North / Shubh)", roomType: "porch"          },
+  { label: "Kitchen SE (Agni Kon)",         roomType: "kitchen"        },
+  { label: "Puja Room NE (Ishaan)",         roomType: "puja_room"      },
+  { label: "Master Bedroom SW",             roomType: "master_bedroom" },
+  { label: "Circulation Hallway",           roomType: "corridor"       },
 ];
 
 type ActiveGen = {
   id?: number | null;
   spatialJson?: Record<string, unknown> | null;
   complianceReport?: Record<string, unknown> | null;
-  prompt?: string; city?: string | null;
+  prompt?: string | null;
+  city?: string | null;
 } | null;
 
 export default function Workspace() {
-  const [prompt, setPrompt]       = useState("");
-  const [activeGen, setActiveGen] = useState<ActiveGen>(null);
-  const [genError, setGenError]   = useState<string | null>(null);
-  const [viewMode, setViewMode]   = useState<"plan" | "3d">("plan");
-  const queryClient = useQueryClient();
+  const [prompt, setPrompt]             = useState("");
+  const [activeGen, setActiveGen]       = useState<ActiveGen>(null);
+  const [genError, setGenError]         = useState<string | null>(null);
+  const [viewMode, setViewMode]         = useState<"plan" | "3d">("plan");
+  const [tool, setTool]                 = useState<ToolMode>("pan");
+  const [selectedRoom, setSelectedRoom] = useState<LayoutRoom | null>(null);
+  const queryClient   = useQueryClient();
   const generateMutation = useGenerateArchitecture();
   const { data: history } = useListGenerations({ query: { queryKey: getListGenerationsQueryKey() } });
   const isRunning = generateMutation.isPending;
-
-  // T005: refinement mode — when we have an active generation, new prompts refine it
   const isRefinementMode = !!activeGen?.id;
 
   const handleGenerate = () => {
     if (!prompt.trim()) return;
     setGenError(null);
     generateMutation.mutate(
-      {
-        data: {
-          prompt,
-          ...(isRefinementMode ? { previousGenerationId: activeGen!.id! } : {}),
-        },
-      },
+      { data: { prompt, ...(isRefinementMode ? { previousGenerationId: activeGen!.id! } : {}) } },
       {
         onSuccess: (data) => {
           setPrompt("");
@@ -955,338 +1163,182 @@ export default function Workspace() {
   const handleSelectHistory = (gen: ActiveGen) => {
     setActiveGen(gen);
     setGenError(null);
+    setSelectedRoom(null);
   };
 
   const spatial    = activeGen?.spatialJson    as SpatialJson       | null | undefined;
   const compliance = activeGen?.complianceReport as ComplianceReport | null | undefined;
+  const editMode   = tool === "select";
 
   return (
     <Layout>
-      <div className="flex-1 flex flex-col h-full overflow-hidden bg-background">
+      <div style={{ flex: 1, display: "flex", height: "100%", overflow: "hidden", background: "#f0ede8" }}>
 
-        {/* Prompt bar */}
-        <div className="shrink-0 border-b border-border bg-card/80 px-4 py-3 flex flex-col gap-2">
-          {/* Refinement mode context strip */}
-          <AnimatePresence>
-            {isRefinementMode && !isRunning && (
-              <motion.div
-                initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }}
-                className="overflow-hidden">
-                <div className="flex items-center gap-2 px-3 py-1.5 bg-primary/10 border border-primary/20 font-mono text-[10px] text-primary">
-                  <GitBranch className="w-3 h-3 shrink-0" />
-                  <span className="truncate">
-                    Refining: <span className="text-foreground/70">{activeGen?.prompt ?? "previous layout"}</span>
-                  </span>
-                  <button
-                    onClick={() => { setActiveGen(null); setGenError(null); setViewMode("plan"); }}
-                    className="ml-auto shrink-0 text-primary/60 hover:text-primary transition-colors uppercase tracking-widest">
-                    New
-                  </button>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
+        {/* ── LEFT: AI Copilot ─────────────────────────────────────────────── */}
+        <div style={{ width: 256, flexShrink: 0, background: "#ffffff", borderRight: "1px solid #e8e5e2", display: "flex", flexDirection: "column", overflow: "hidden" }}>
 
-          <div className="flex gap-2 items-center">
-            <div className="flex-1 flex items-center gap-2 bg-background border border-border px-4 py-2.5">
-              <span className="font-mono text-xs text-primary shrink-0">›</span>
-              <input type="text" value={prompt}
-                onChange={(e) => setPrompt(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && handleGenerate()}
-                placeholder={isRefinementMode
-                  ? "Refine: 'add balcony', 'change to 4BHK', 'make it east-facing'…"
-                  : "E.g. '30×40 north-facing 3BHK in Lucknow G+1' or '45×55 duplex vastu 3BHK Mumbai'"}
-                className="flex-1 bg-transparent font-mono text-sm text-foreground focus:outline-none placeholder:text-muted-foreground/40" />
+          {/* Header */}
+          <div style={{ padding: "13px 16px 10px", borderBottom: "1px solid #f0ede8" }}>
+            <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: "#9ca3af" }}>
+              AI Copilot
             </div>
-            <motion.button onClick={handleGenerate} disabled={isRunning || !prompt.trim()}
-              whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}
-              className="bg-primary text-primary-foreground font-mono font-bold uppercase tracking-widest px-6 py-2.5 flex items-center gap-2 hover:bg-primary/90 transition-colors disabled:opacity-40">
-              {isRunning
-                ? <Loader2 className="w-4 h-4 animate-spin" />
-                : isRefinementMode ? <GitBranch className="w-4 h-4" /> : <Zap className="w-4 h-4" />}
-              <span className="hidden sm:inline">
-                {isRunning ? (isRefinementMode ? "Refining…" : "Computing…") : isRefinementMode ? "Refine" : "Analyse"}
-              </span>
-            </motion.button>
-            {(activeGen || genError) && !isRefinementMode && (
-              <button onClick={() => { setActiveGen(null); setGenError(null); setViewMode("plan"); }}
-                className="p-2.5 border border-border text-muted-foreground hover:text-foreground transition-colors">
-                <RotateCcw className="w-4 h-4" />
-              </button>
+            {spatial && (
+              <div style={{ fontSize: 10, color: "#d4d4d4", marginTop: 2 }}>
+                {spatial.rooms.filter(r => r.zone !== "stair").length} rooms ·{" "}
+                {spatial.floors > 1 ? `G+${spatial.floors - 1}` : "Ground floor"}
+              </div>
             )}
+          </div>
+
+          {/* Generating indicator */}
+          {isRunning && (
+            <div style={{ padding: "10px 16px", background: "#fffbeb", borderBottom: "1px solid #fef3c7" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: 6, marginBottom: 6 }}>
+                <Loader2 size={10} className="animate-spin" style={{ color: "#d97706" }} />
+                <span style={{ fontSize: 10, fontWeight: 600, color: "#d97706", textTransform: "uppercase", letterSpacing: "0.08em" }}>
+                  Computing…
+                </span>
+              </div>
+              <AiComputeLog running={isRunning} />
+            </div>
+          )}
+
+          {/* Refinement context */}
+          {isRefinementMode && !isRunning && (
+            <div style={{ padding: "7px 16px", background: "#fffbeb", borderBottom: "1px solid #fef3c7", display: "flex", alignItems: "center", gap: 6 }}>
+              <GitBranch size={10} style={{ color: "#d97706", flexShrink: 0 }} />
+              <span style={{ fontSize: 10, color: "#92400e", flex: 1 }}>Refining layout</span>
+              <button
+                onClick={() => { setActiveGen(null); setGenError(null); setSelectedRoom(null); }}
+                style={{ fontSize: 10, color: "#d97706", background: "none", border: "none", cursor: "pointer", fontWeight: 600 }}>
+                New
+              </button>
+            </div>
+          )}
+
+          {/* Error */}
+          {genError && (
+            <div style={{ padding: "8px 16px", background: "#fef2f2", borderBottom: "1px solid #fee2e2" }}>
+              <div style={{ fontSize: 10, color: "#dc2626", lineHeight: 1.5 }}>{genError}</div>
+            </div>
+          )}
+
+          {/* Generation history — conversational */}
+          <div style={{ flex: 1, overflowY: "auto", padding: "6px 4px" }}>
+            {(!history || history.length === 0) && !isRunning && (
+              <div style={{ padding: "40px 16px", textAlign: "center" }}>
+                <div style={{ fontSize: 11, color: "#e5e5e5", lineHeight: 2.2 }}>
+                  Describe a plot<br />to generate a layout
+                </div>
+              </div>
+            )}
+            {history?.map((gen) => (
+              <HistoryItem
+                key={gen.id}
+                gen={gen as Parameters<typeof HistoryItem>[0]["gen"]}
+                isActive={activeGen?.id === gen.id}
+                onClick={() => handleSelectHistory(gen as ActiveGen)}
+              />
+            ))}
+          </div>
+
+          {/* Prompt input — at bottom, chat-style */}
+          <div style={{ padding: "10px 12px", borderTop: "1px solid #f0ede8", background: "#fafaf8" }}>
+            <div style={{ fontSize: 9, color: "#d4d4d4", marginBottom: 6, textTransform: "uppercase", letterSpacing: "0.1em" }}>
+              {isRefinementMode ? "Refine layout" : "New analysis"}
+            </div>
+            <div style={{ display: "flex", gap: 6, alignItems: "flex-end" }}>
+              <textarea
+                value={prompt}
+                onChange={(e) => setPrompt(e.target.value)}
+                onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); handleGenerate(); } }}
+                placeholder={isRefinementMode
+                  ? '"Add balcony", "4BHK", "east-facing"…'
+                  : '"30×40 north 2BHK Lucknow"…'}
+                rows={2}
+                style={{
+                  flex: 1, resize: "none", border: "1px solid #e8e5e2", borderRadius: 5,
+                  padding: "7px 10px", fontSize: 11, color: "#374151", lineHeight: 1.5,
+                  background: "#ffffff", outline: "none", fontFamily: "inherit",
+                }}
+              />
+              <button
+                onClick={handleGenerate}
+                disabled={isRunning || !prompt.trim()}
+                style={{
+                  padding: "8px 11px", borderRadius: 5, border: "none",
+                  background: isRunning || !prompt.trim() ? "#f5f5f2" : "#1f1f1f",
+                  color: isRunning || !prompt.trim() ? "#d4d4d4" : "#ffffff",
+                  cursor: isRunning || !prompt.trim() ? "not-allowed" : "pointer",
+                  display: "flex", alignItems: "center", justifyContent: "center",
+                  flexShrink: 0, alignSelf: "stretch",
+                }}>
+                {isRunning
+                  ? <Loader2 size={12} className="animate-spin" />
+                  : isRefinementMode ? <GitBranch size={12} /> : <Zap size={12} />}
+              </button>
+            </div>
           </div>
         </div>
 
-        {/* 3-panel */}
-        <div className="flex-1 flex overflow-hidden min-h-0">
+        {/* ── CENTER: Drafting canvas ──────────────────────────────────────── */}
+        <div style={{ flex: 1, display: "flex", flexDirection: "column", overflow: "hidden", position: "relative", minWidth: 0 }}>
 
-          {/* LEFT: AI log + history */}
-          <div className="w-72 shrink-0 border-r border-border flex flex-col bg-card overflow-hidden">
-            <div className="shrink-0 px-4 py-3 border-b border-border bg-background flex items-center gap-2">
-              <History className="w-3.5 h-3.5 text-primary" />
-              <span className="font-mono text-xs font-bold uppercase tracking-widest text-primary">AI Spatial Engine</span>
-            </div>
-
-            <AnimatePresence>
-              {isRunning && (
-                <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }}
-                  className="overflow-hidden border-b border-border px-4 bg-background/50">
-                  <p className="font-mono text-[10px] text-muted-foreground uppercase tracking-widest pt-3 mb-1">Computation Active</p>
-                  <AiComputeLog running={isRunning} />
-                  <div className="pb-3" />
-                </motion.div>
-              )}
-            </AnimatePresence>
-
-            <div className="flex-1 overflow-y-auto p-3 space-y-2">
-              {(!history || history.length === 0) && !isRunning && (
-                <div className="text-center py-8 space-y-2">
-                  <div className="w-8 h-8 border border-border mx-auto flex items-center justify-center">
-                    <Zap className="w-4 h-4 text-muted-foreground/30" />
-                  </div>
-                  <p className="font-mono text-xs text-muted-foreground/50">No analyses yet</p>
-                  <p className="font-mono text-[10px] text-muted-foreground/30">Describe a plot above to start</p>
-                </div>
-              )}
-              {history?.map((gen, i) => {
-                const sj = gen.spatialJson as SpatialJson | null;
-                const rCount = sj?.rooms?.filter(r => r.zone !== "stair").length ?? 0;
-                return (
-                  <motion.div key={gen.id}
-                    initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.04 }}
-                    onClick={() => handleSelectHistory(gen as typeof activeGen)}
-                    className="border border-border bg-background cursor-pointer hover:border-primary transition-all group p-3 space-y-2">
-                    <p className="font-sans text-xs text-foreground line-clamp-2 group-hover:text-primary transition-colors">
-                      {gen.prompt}
-                    </p>
-                    <div className="flex items-center justify-between font-mono text-[10px]">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className={`px-1.5 py-0.5 border ${gen.status === "completed" ? "text-green-400 bg-green-400/10 border-green-400/20" : "text-muted-foreground border-border"}`}>
-                          {gen.status}
-                        </span>
-                        {gen.city && <span className="text-muted-foreground/60">{gen.city}</span>}
-                        {rCount > 0 && <span className="text-muted-foreground/40">{rCount}r</span>}
-                      </div>
-                      <ChevronRight className="w-3 h-3 text-muted-foreground group-hover:text-primary transition-colors shrink-0" />
-                    </div>
-                  </motion.div>
-                );
-              })}
-            </div>
+          <div style={{ flex: 1, overflow: "hidden", position: "relative" }}>
+            {viewMode === "plan" && (
+              <BlueprintCanvas
+                spatialJson={spatial}
+                active={isRunning}
+                error={genError}
+                editMode={editMode}
+                onRoomSelect={setSelectedRoom}
+              />
+            )}
+            {viewMode === "3d" && spatial && (
+              <ThreeViewer spatialJson={spatial} />
+            )}
+            {viewMode === "3d" && !spatial && (
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "center", height: "100%", background: "#f0ede8", color: "#d4d4d4", fontSize: 12 }}>
+                Generate a layout first
+              </div>
+            )}
           </div>
 
-          {/* CENTER: Blueprint / 3D */}
-          <div className="flex-1 flex flex-col overflow-hidden min-w-0">
+          {/* Floating bottom toolbar */}
+          <div style={{ position: "absolute", bottom: 20, left: "50%", transform: "translateX(-50%)", zIndex: 10 }}>
+            <BottomToolbar
+              tool={tool}
+              setTool={setTool}
+              viewMode={viewMode}
+              setViewMode={setViewMode}
+              hasGeneration={!!spatial}
+            />
+          </div>
+        </div>
 
-            {/* View toggle bar */}
-            <div className="shrink-0 border-b border-border bg-card/60 px-4 py-2 flex items-center gap-2">
-              <button onClick={() => setViewMode("plan")}
-                className={`flex items-center gap-1.5 px-3 py-1.5 font-mono text-[10px] uppercase tracking-widest transition-colors ${viewMode === "plan" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground border border-border"}`}>
-                <Map className="w-3 h-3" />
-                2D Plan
-              </button>
-              <button onClick={() => setViewMode("3d")} disabled={!spatial}
-                className={`flex items-center gap-1.5 px-3 py-1.5 font-mono text-[10px] uppercase tracking-widest transition-colors disabled:opacity-30 ${viewMode === "3d" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground border border-border"}`}>
-                <Box className="w-3 h-3" />
-                3D View
-              </button>
-              {spatial && (
-                <span className="ml-auto font-mono text-[9px] text-muted-foreground/40">
-                  {spatial.rooms.filter(r => r.zone !== "stair").length} rooms ·{" "}
-                  {(spatial.adjacencyGraph?.length ?? 0)} adj ·{" "}
-                  {(spatial.windows?.length ?? 0)} windows
-                </span>
-              )}
-            </div>
+        {/* ── RIGHT: Context Inspector ──────────────────────────────────────── */}
+        <div style={{ width: 256, flexShrink: 0, background: "#ffffff", borderLeft: "1px solid #e8e5e2", display: "flex", flexDirection: "column", overflow: "hidden" }}>
 
-            <div className="flex-1 relative overflow-hidden">
-              {viewMode === "plan" && (
-                <BlueprintCanvas spatialJson={spatial} active={isRunning} error={genError} />
-              )}
-              {viewMode === "3d" && spatial && (
-                <ThreeViewer spatialJson={spatial} />
-              )}
-              {viewMode === "3d" && !spatial && (
-                <div className="flex-1 flex items-center justify-center font-mono text-xs text-muted-foreground/40">
-                  Generate a layout first
-                </div>
-              )}
+          {/* Header */}
+          <div style={{ padding: "13px 16px 10px", borderBottom: "1px solid #f0ede8", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+            <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: "0.12em", textTransform: "uppercase", color: "#9ca3af" }}>
+              Inspector
             </div>
+            {selectedRoom && (
+              <button
+                onClick={() => setSelectedRoom(null)}
+                style={{ fontSize: 9, color: "#d4d4d4", background: "none", border: "none", cursor: "pointer", textTransform: "uppercase", letterSpacing: "0.06em" }}>
+                Clear
+              </button>
+            )}
           </div>
 
-          {/* RIGHT: Buildability intelligence */}
-          <div className="w-80 shrink-0 border-l border-border flex flex-col bg-card overflow-hidden">
-            <div className="shrink-0 px-4 py-3 border-b border-border bg-background flex items-center gap-2">
-              <Layers className="w-3.5 h-3.5 text-primary" />
-              <span className="font-mono text-xs font-bold uppercase tracking-widest text-primary">Buildability Intelligence</span>
-            </div>
-
-            <div className="flex-1 overflow-y-auto p-4 space-y-4">
-
-              {/* Vastu compliance */}
-              {spatial && (
-                <div className="border border-border bg-background p-4 space-y-3">
-                  <p className="font-mono text-[10px] uppercase tracking-widest text-amber-400/80">Vastu Highlights</p>
-                  <div className="space-y-2">
-                    {VASTU_CHECKS.map((vc) => {
-                      const present = spatial.rooms.some(r => r.type === vc.roomType);
-                      return (
-                        <div key={vc.label} className="flex items-center gap-2 font-mono text-[10px]">
-                          <span className={present ? "text-green-400" : "text-red-400/60"}>
-                            {present ? "✓" : "✗"}
-                          </span>
-                          <span className={present ? "text-muted-foreground" : "text-muted-foreground/40"}>
-                            {vc.label}
-                          </span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-
-              {/* Compliance score */}
-              <div className="border border-border bg-background p-4 space-y-3">
-                <p className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Compliance Score</p>
-                {compliance ? (
-                  <div className="flex items-center gap-4">
-                    <div className="relative shrink-0">
-                      <svg width="72" height="72" viewBox="0 0 72 72">
-                        <circle cx="36" cy="36" r="28" fill="none" stroke="hsl(var(--border))" strokeWidth="4" />
-                        <motion.circle cx="36" cy="36" r="28" fill="none"
-                          stroke={compliance.overall_score >= 80 ? "hsl(var(--primary))" : compliance.overall_score >= 60 ? "#f59e0b" : "#ef4444"}
-                          strokeWidth="4" strokeLinecap="round"
-                          strokeDasharray={`${2 * Math.PI * 28}`}
-                          initial={{ strokeDashoffset: 2 * Math.PI * 28 }}
-                          animate={{ strokeDashoffset: 2 * Math.PI * 28 * (1 - compliance.overall_score / 100) }}
-                          transition={{ duration: 1.2, ease: "easeOut" }}
-                          transform="rotate(-90 36 36)" />
-                        <text x="36" y="40" textAnchor="middle" fill="hsl(var(--foreground))"
-                          fontSize="14" fontFamily="Space Mono, monospace" fontWeight="bold">
-                          {compliance.overall_score}%
-                        </text>
-                      </svg>
-                    </div>
-                    <div className="space-y-1 text-xs font-mono">
-                      <p className={compliance.overall_score >= 80 ? "text-green-400" : compliance.overall_score >= 60 ? "text-amber-400" : "text-red-400"}>
-                        {compliance.overall_score >= 90 ? "Excellent" : compliance.overall_score >= 75 ? "Good" : compliance.overall_score >= 60 ? "Marginal" : "Violations"}
-                      </p>
-                      <p className="text-muted-foreground/60">{compliance.city}</p>
-                      <p className="text-muted-foreground/40">{compliance.zoning}</p>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="h-14 flex items-center justify-center font-mono text-xs text-muted-foreground/40 border border-dashed border-border">
-                    Run analysis to compute
-                  </div>
-                )}
-              </div>
-
-              {/* FAR + metrics */}
-              <div className="border border-border bg-background p-4 space-y-3">
-                <p className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">FAR & Coverage</p>
-                <div className="flex justify-around">
-                  <RadialGauge value={compliance?.far_utilized ?? 0}   max={compliance?.far_limit ?? 2.5}            label="FAR Used"  decimals={2} />
-                  <RadialGauge value={compliance?.max_height ?? 0}      max={compliance?.height_limit ?? 15}          label="Height"    unit="m" />
-                  <RadialGauge value={compliance?.ground_coverage ?? 0} max={compliance?.ground_coverage_limit ?? 60} label="Coverage"  unit="%" />
-                </div>
-              </div>
-
-              {/* Setbacks */}
-              <div className="border border-border bg-background p-4 space-y-3">
-                <p className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Setback Validation</p>
-                {compliance ? (
-                  <div className="space-y-2.5">
-                    <SetbackBar label="Front" value={compliance.setback_front} required={compliance.setback_front_required} />
-                    <SetbackBar label="Side"  value={compliance.setback_side}  required={compliance.setback_side_required} />
-                    <SetbackBar label="Rear"  value={compliance.setback_rear}  required={compliance.setback_rear_required} />
-                  </div>
-                ) : (
-                  <div className="space-y-2.5">
-                    {["Front", "Side", "Rear"].map((l) => (
-                      <div key={l} className="space-y-1">
-                        <div className="flex justify-between font-mono text-[10px]">
-                          <span className="text-muted-foreground">{l}</span>
-                          <span className="text-muted-foreground/30">—</span>
-                        </div>
-                        <div className="w-full h-1 bg-background border border-border/30" />
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {/* Rule checks */}
-              {compliance?.checks && compliance.checks.length > 0 && (
-                <div className="border border-border bg-background p-4 space-y-2">
-                  <p className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Rule Checks</p>
-                  <div className="space-y-2">
-                    {compliance.checks.map((c, i) => <CheckRow key={i} check={c} />)}
-                  </div>
-                </div>
-              )}
-
-              {/* Room schedule */}
-              {spatial?.rooms && (
-                <div className="border border-border bg-background p-4 space-y-2">
-                  <p className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Room Schedule</p>
-                  <div className="space-y-1.5">
-                    {spatial.rooms
-                      .filter(r => r.zone !== "stair")
-                      .map((r, i) => (
-                        <div key={i} className="flex justify-between font-mono text-[10px]">
-                          <div className="flex items-center gap-1.5">
-                            <div className="w-1.5 h-1.5 rounded-full"
-                              style={{ background: ZONE_STYLE[r.zone]?.fill ?? "#f59e0b" }} />
-                            <span className="text-muted-foreground">{r.name}</span>
-                            {r.floor > 1 && <span className="text-muted-foreground/30">F{r.floor}</span>}
-                          </div>
-                          <span className="text-primary/70">{r.area}m²</span>
-                        </div>
-                      ))}
-                    <div className="border-t border-border pt-1.5 mt-1.5 flex justify-between font-mono text-[10px]">
-                      <span className="text-muted-foreground">Total Built</span>
-                      <span className="text-primary font-bold">{spatial.total_built_area}m²</span>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Plot summary */}
-              {spatial && (
-                <div className="border border-border bg-background p-4 space-y-2">
-                  <p className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">Plot Summary</p>
-                  {[
-                    { label: "Plot Area",       value: `${spatial.plot.area}m²` },
-                    { label: "Floors",          value: `G+${spatial.floors - 1}` },
-                    { label: "Building",        value: spatial.building_type },
-                    { label: "Orientation",     value: `${spatial.plot.facing}-facing` },
-                    { label: "Rooms",           value: `${spatial.rooms.filter(r => r.zone !== "stair").length}` },
-                    { label: "Adjacencies",     value: `${spatial.adjacencyGraph?.length ?? 0} edges` },
-                    { label: "Windows",         value: `${spatial.windows?.length ?? 0} openings` },
-                    { label: "Circulation",     value: `${spatial.circulationNodes?.length ?? 0} nodes` },
-                  ].map(({ label, value }) => (
-                    <div key={label} className="flex justify-between font-mono text-[10px]">
-                      <span className="text-muted-foreground">{label}</span>
-                      <span className="text-primary/80 capitalize">{value}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              {/* AI recommendations */}
-              {compliance?.recommendations && compliance.recommendations.length > 0 && (
-                <div className="border border-border bg-background p-4 space-y-2">
-                  <p className="font-mono text-[10px] uppercase tracking-widest text-muted-foreground">AI Recommendations</p>
-                  <div className="space-y-2">
-                    {compliance.recommendations.map((rec, i) => (
-                      <p key={i} className="font-mono text-[10px] text-muted-foreground/70 leading-relaxed border-l border-primary/30 pl-2">{rec}</p>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-            </div>
+          <div style={{ flex: 1, overflowY: "auto" }}>
+            <InspectorPanel
+              spatial={spatial}
+              compliance={compliance}
+              selectedRoom={selectedRoom}
+            />
           </div>
         </div>
       </div>

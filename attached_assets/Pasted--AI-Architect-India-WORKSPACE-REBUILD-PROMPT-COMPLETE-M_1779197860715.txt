@@ -1,0 +1,525 @@
+# AI Architect India — WORKSPACE REBUILD PROMPT
+
+# COMPLETE MAKET-STYLE UX REFACTOR
+
+IMPORTANT:
+The homepage is already strong enough.
+
+DO NOT redesign:
+
+* landing page
+* marketing pages
+* SEO structure
+* public website
+
+ONLY rebuild:
+
+# the authenticated workspace experience.
+
+==================================================
+PRIMARY GOAL
+============
+
+Transform the current workspace from:
+
+# “AI dashboard with SVG viewer”
+
+into:
+
+# “professional AI-native architectural drafting workspace”
+
+The experience should feel closer to:
+
+* Maket.ai
+* Autodesk Forma
+* Figma
+* ArchiCAD
+* Rhino
+* Linear
+
+NOT:
+
+* cyberpunk dashboard
+* AI analytics panel
+* neon HUD interface
+
+==================================================
+MOST IMPORTANT RULE
+===================
+
+The workspace itself must become:
+
+# the product.
+
+NOT:
+
+* KPI widgets
+* compliance cards
+* glowing side panels
+
+==================================================
+REMOVE CURRENT DESIGN LANGUAGE
+==============================
+
+REMOVE:
+
+* neon glow
+* yellow HUD styling
+* cyberpunk visuals
+* infographic metrics
+* giant compliance gauges
+* glowing SVG borders
+* dark sci-fi blueprint look
+* oversized analytics widgets
+
+The current workspace feels:
+
+# “AI concept demo”
+
+We need:
+
+# “professional architectural operating system”
+
+==================================================
+NEW WORKSPACE ARCHITECTURE
+==========================
+
+The entire interface must become:
+
+---
+
+## LEFT PANEL — AI COPILOT
+
+Width:
+~18%
+
+Purpose:
+AI collaboration panel.
+
+This panel should contain:
+
+* prompt conversation
+* refinement history
+* AI suggestions
+* zoning warnings
+* compliance insights
+* project context
+* generation controls
+
+Style:
+
+* minimal
+* clean
+* restrained
+* conversational
+* NOT dashboard cards
+
+Behavior:
+Like:
+
+* Cursor AI
+* Figma comments
+* Notion AI
+* Maket assistant
+
+==================================================
+CENTER PANEL — INFINITE DRAFTING CANVAS
+=======================================
+
+Width:
+~64%
+
+THIS IS THE HEART OF THE PRODUCT.
+
+The drafting canvas must dominate the interface.
+
+==================================================
+CANVAS REQUIREMENTS
+===================
+
+Build:
+
+# true CAD-like drafting environment.
+
+Canvas should support:
+
+* infinite panning
+* zooming
+* snapping
+* rulers
+* grid system
+* floor switching
+* layer visibility
+* editable geometry
+
+==================================================
+VISUAL STYLE
+============
+
+Use:
+
+* white / warm-gray drafting canvas
+* ultra-light grid
+* restrained drafting colors
+
+NOT:
+
+* black neon blueprint grid
+
+==================================================
+WALL STYLE
+==========
+
+Use:
+
+* thick outer walls
+* thinner internal walls
+* real drafting hierarchy
+* muted grayscale lines
+
+NO:
+
+* glowing borders
+* neon fills
+* heavy shadows
+
+==================================================
+ROOM STYLE
+==========
+
+Use:
+
+* subtle fills
+* muted tones
+* architectural labels
+* restrained typography
+
+The plan should resemble:
+
+# real CAD drawings.
+
+==================================================
+FURNITURE SYSTEM
+================
+
+Add:
+
+* bed symbols
+* sofa
+* dining
+* kitchen modules
+* wardrobes
+* toilets
+* sinks
+* stair arrows
+
+These MUST be editable.
+
+Furniture should:
+
+* snap to walls
+* align intelligently
+* scale properly
+
+==================================================
+EDITING SYSTEM
+==============
+
+THIS IS CRITICAL.
+
+Users must be able to:
+
+* drag walls
+* resize rooms
+* move doors
+* add windows
+* edit furniture
+* rotate objects
+* adjust circulation
+
+WITHOUT full regeneration.
+
+==================================================
+BOTTOM TOOLBAR
+==============
+
+Build:
+
+# drafting tool modes.
+
+Toolbar should contain:
+
+* Select
+* Walls
+* Rooms
+* Doors
+* Windows
+* Furniture
+* Structure
+* Dimensions
+* Annotation
+* 3D
+* Materials
+
+Style:
+
+* minimal floating toolbar
+* Figma-like
+* modern CAD aesthetic
+
+==================================================
+RIGHT PANEL — CONTEXT INSPECTOR
+===============================
+
+Width:
+~18%
+
+This becomes:
+
+# dynamic properties panel.
+
+When selecting:
+
+* wall
+* room
+* door
+* furniture
+* staircase
+
+the inspector updates contextually.
+
+==================================================
+EXAMPLES
+========
+
+Wall selected:
+
+* thickness
+* material
+* length
+
+Room selected:
+
+* area
+* zoning
+* vastu
+* ventilation
+* dimensions
+
+Door selected:
+
+* swing
+* width
+* type
+
+==================================================
+COMPLIANCE ENGINE UX
+====================
+
+DO NOT show giant widgets.
+
+Instead:
+show:
+
+* subtle inline warnings
+* dimension highlights
+* zoning overlays
+* violation markers
+
+EXAMPLE:
+front setback violation should:
+
+* highlight directly on canvas
+
+NOT:
+
+* giant sidebar graph
+
+==================================================
+AI INTERACTION MODEL
+====================
+
+The AI must behave like:
+
+# architectural copilot.
+
+NOT:
+
+# magic generator.
+
+==================================================
+EXAMPLE
+=======
+
+User:
+“Move kitchen to southeast”
+
+AI:
+
+* updates room graph
+* modifies walls
+* updates circulation
+* updates vastu
+* updates geometry live
+
+WITHOUT:
+
+* full layout regeneration
+
+==================================================
+NEW DESIGN SYSTEM
+=================
+
+PRIMARY DESIGN GOAL:
+
+# luxury computational minimalism.
+
+==================================================
+COLOR SYSTEM
+============
+
+Canvas:
+
+* #FAFAF8
+* #F5F5F2
+
+Walls:
+
+* #1F1F1F
+
+Grid:
+
+* ultra-light gray
+
+Accent:
+ONE restrained accent color only.
+
+Suggested:
+
+* muted amber
+* graphite blue
+* architectural green
+
+==================================================
+TYPOGRAPHY
+==========
+
+Replace gamer fonts.
+
+Use:
+
+* Inter
+* IBM Plex Sans
+* Helvetica Neue
+* Space Grotesk
+
+Technical dimensions:
+
+* IBM Plex Mono
+
+==================================================
+REMOVE VISUAL NOISE
+===================
+
+Reduce:
+
+* shadows
+* gradients
+* glow
+* animations
+* flashy transitions
+
+Enterprise software should feel:
+
+* calm
+* precise
+* restrained
+* operational
+
+==================================================
+3D VIEW REBUILD
+===============
+
+Current 3D looks:
+
+# extruded SVG.
+
+Completely redesign it.
+
+==================================================
+NEW 3D GOAL
+===========
+
+The 3D must feel:
+
+# architectural massing viewer.
+
+NOT:
+
+# game engine prototype.
+
+==================================================
+3D REQUIREMENTS
+===============
+
+Use:
+
+* matte materials
+* ambient daylight
+* soft shadows
+* architectural camera
+* orbit controls
+* section cuts
+* floor toggles
+
+NO:
+
+* neon outlines
+* glowing walls
+* sci-fi lighting
+
+==================================================
+VERY IMPORTANT
+==============
+
+The workspace should now feel like:
+
+# “Figma for Architecture”
+
+NOT:
+
+# “AI architecture dashboard”
+
+==================================================
+DO NOT TOUCH
+============
+
+Keep:
+
+* backend
+* compliance engine
+* Indian bylaws
+* project structure
+* SEO pages
+* API system
+* database schema
+
+ONLY rebuild:
+
+# workspace UX architecture.
+
+==================================================
+FINAL EXPERIENCE TARGET
+=======================
+
+When users enter:
+
+“45x55 north-facing 3BHK G+1 duplex in Mumbai”
+
+they should feel:
+
+# “I am using next-generation architectural software.”
+
+NOT:
+
+# “I am viewing AI-generated SVG output.”
