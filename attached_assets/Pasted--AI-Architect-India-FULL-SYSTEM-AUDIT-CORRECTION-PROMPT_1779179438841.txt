@@ -1,0 +1,441 @@
+# AI Architect India — FULL SYSTEM AUDIT + CORRECTION PROMPT
+
+# Phase 1 → Phase 3 Deep Refactor
+
+You are performing a COMPLETE audit and correction pass for “AI Architect India”.
+
+IMPORTANT:
+Do NOT continue blindly building features.
+
+First:
+
+# deeply audit the entire system.
+
+The current platform has:
+
+* authentication
+* workspace shell
+* regulations database
+* AI prompt system
+* SVG rendering
+* SEO architecture
+* project persistence
+
+BUT:
+the computational architecture layer is still weak and partially fake.
+
+==================================================
+PRIMARY OBJECTIVE
+=================
+
+Perform:
+
+# REAL SYSTEM AUDIT
+
+THEN:
+
+# FIX THE ARCHITECTURE
+
+DO NOT:
+
+* redesign randomly
+* add cosmetic UI
+* fake functionality
+* generate placeholder geometry
+
+==================================================
+MOST IMPORTANT RULE
+===================
+
+This platform must become:
+
+# “real computational architecture software”
+
+NOT:
+
+* AI dashboard
+* SVG mockup
+* room-box generator
+
+==================================================
+STEP 1 — FULL SYSTEM AUDIT
+==========================
+
+Audit ALL implemented systems from:
+
+* Phase 1
+* Phase 2
+* Phase 3
+
+==================================================
+AUDIT THESE SYSTEMS
+===================
+
+1. Authentication
+2. Workspace architecture
+3. SEO infrastructure
+4. Regulations database
+5. Bylaws ingestion
+6. AI parsing
+7. Spatial JSON
+8. SVG rendering
+9. Compliance calculations
+10. Room generation
+11. Geometry system
+12. Adjacency logic
+13. Circulation logic
+14. Staircase logic
+15. Wall generation
+16. 3D engine
+17. Performance
+18. API structure
+
+==================================================
+IMPORTANT
+=========
+
+Classify EVERY subsystem as:
+
+* REAL
+* PARTIAL
+* MOCK
+* BROKEN
+
+==================================================
+STEP 2 — REMOVE ALL FAKE SYSTEMS
+================================
+
+Delete or disable ALL fake implementations.
+
+Examples:
+
+* hardcoded compliance scores
+* fake design variations
+* placeholder geometry
+* static room layouts
+* fake AI outputs
+* hardcoded FAR
+* static buildability metrics
+
+==================================================
+IMPORTANT
+=========
+
+If real computation does not exist:
+show:
+
+# empty states
+
+NOT fake visuals.
+
+==================================================
+STEP 3 — AUDIT THE CURRENT GEOMETRY ENGINE
+==========================================
+
+Current output quality is NOT acceptable.
+
+The current engine:
+
+* places random room rectangles
+* lacks circulation
+* lacks hierarchy
+* lacks wall systems
+* lacks vertical planning
+* lacks adjacency intelligence
+
+==================================================
+VERIFY WHETHER THE SYSTEM HAS
+=============================
+
+* room adjacency
+* circulation paths
+* staircase cores
+* wall thickness
+* entry logic
+* public/private zoning
+* parking logic
+* vertical planning
+* floor stacking
+* structural continuity
+
+==================================================
+IMPORTANT
+=========
+
+If these systems do not exist:
+explicitly mark:
+
+# “computational architecture not implemented yet”
+
+==================================================
+STEP 4 — REBUILD THE GENERATION PIPELINE
+========================================
+
+The current generation pipeline is too primitive.
+
+Current:
+Prompt
+→ random rectangles
+
+REPLACE WITH:
+
+Prompt
+→ AI parsing
+→ regulation loading
+→ adjacency graph
+→ circulation logic
+→ staircase placement
+→ room packing
+→ wall generation
+→ SVG rendering
+
+==================================================
+STEP 5 — IMPLEMENT ROOM ADJACENCY ENGINE
+========================================
+
+THIS IS NOW THE HIGHEST PRIORITY SYSTEM.
+
+Build adjacency rules.
+
+==================================================
+EXAMPLES
+========
+
+* kitchen near dining
+* master bedroom private
+* bathrooms attached logically
+* staircase centrally accessible
+* parking near road
+* living room near entry
+
+==================================================
+IMPORTANT
+=========
+
+The engine must now:
+
+# think architecturally.
+
+==================================================
+STEP 6 — IMPLEMENT CIRCULATION ENGINE
+=====================================
+
+Build movement logic.
+
+The system must understand:
+
+* entry sequence
+* hallways
+* movement flow
+* accessibility
+* staircase access
+
+==================================================
+IMPORTANT
+=========
+
+Without circulation:
+the layouts will always feel fake.
+
+==================================================
+STEP 7 — IMPLEMENT STAIRCASE CORE
+=================================
+
+The current system ignores:
+
+# multi-floor logic.
+
+Implement:
+
+* staircase placement
+* vertical circulation
+* floor connectivity
+* staircase dimensions
+* floor stacking
+
+==================================================
+STEP 8 — IMPLEMENT WALL SYSTEM
+==============================
+
+Rectangles are NOT architecture.
+
+Implement:
+
+* wall thickness
+* room boundaries
+* openings
+* wall continuity
+* edge alignment
+
+==================================================
+USE CONCEPTS FROM
+=================
+
+https://github.com/NoteCAD/NoteCAD
+
+==================================================
+STEP 9 — IMPROVE SPATIAL JSON
+=============================
+
+The spatial schema must support:
+
+* coordinates
+* wall references
+* adjacency
+* circulation
+* floor references
+* openings
+* staircases
+
+==================================================
+REQUIRED FORMAT
+===============
+
+{
+"rooms": [],
+"walls": [],
+"doors": [],
+"windows": [],
+"stairs": [],
+"circulation": []
+}
+
+==================================================
+STEP 10 — REBUILD SVG RENDERING
+===============================
+
+The blueprint renderer must now generate:
+
+# believable architectural drawings.
+
+Render:
+
+* walls
+* dimensions
+* labels
+* openings
+* circulation
+* setbacks
+* stairs
+
+==================================================
+IMPORTANT
+=========
+
+Do NOT render:
+random floating boxes.
+
+==================================================
+STEP 11 — AUDIT 3D SYSTEM
+=========================
+
+Verify whether:
+Three.js integration is REAL or fake.
+
+Check:
+
+* mesh generation
+* wall extrusion
+* lighting
+* camera systems
+* orbit controls
+
+==================================================
+IMPORTANT
+=========
+
+If no real mesh generation exists:
+mark:
+
+# “3D not implemented yet”
+
+Do NOT fake 3D tabs.
+
+==================================================
+STEP 12 — PERFORMANCE AUDIT
+===========================
+
+Audit:
+
+* SVG rendering speed
+* React rendering
+* animation overhead
+* API response time
+* database efficiency
+
+==================================================
+STEP 13 — UX AUDIT
+==================
+
+Evaluate honestly whether the workspace feels:
+
+* architectural
+* computational
+* immersive
+* spatial
+
+OR still feels:
+
+* dashboard-like
+* template-based
+* fake
+
+==================================================
+STEP 14 — PRIORITIZED FIX PLAN
+==============================
+
+After auditing:
+create a REAL prioritized engineering roadmap.
+
+==================================================
+PRIORITY ORDER
+==============
+
+1. adjacency engine
+2. circulation engine
+3. staircase logic
+4. wall generation
+5. room packing
+6. real compliance
+7. believable SVGs
+8. real 3D extrusion
+
+==================================================
+IMPORTANT
+=========
+
+Do NOT prioritize:
+
+* homepage redesign
+* more SEO
+* more animations
+* more widgets
+
+==================================================
+FINAL REPORT FORMAT
+===================
+
+Return:
+
+1. Real systems
+2. Partial systems
+3. Fake systems
+4. Broken systems
+5. Missing computational layers
+6. Geometry weaknesses
+7. Architectural realism score
+8. Technical debt
+9. Highest-priority fixes
+10. Exact next engineering milestone
+
+==================================================
+MOST IMPORTANT
+==============
+
+The next milestone should become:
+
+# “Real computational architecture generation.”
+
+NOT:
+
+# “better UI”

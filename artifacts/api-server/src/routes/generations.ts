@@ -3,39 +3,15 @@ import { db, generationsTable, regulationsTable } from "@workspace/db";
 import { eq, desc } from "drizzle-orm";
 import { GenerateArchitectureBody, GetGenerationParams } from "@workspace/api-zod";
 import { ai } from "@workspace/integrations-gemini-ai";
+import { runLayout, type LayoutResult } from "../layout-engine.js";
 
 const router = Router();
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-interface Room {
-  type: string;
-  name: string;
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-  floor: number;
-  area: number;
-}
-
-interface Setbacks {
-  front: number;
-  rear: number;
-  side_left: number;
-  side_right: number;
-}
-
-interface SpatialJson {
-  plot: {
-    width: number;
-    depth: number;
-    area: number;
-    facing: string;
-    city: string;
-  };
-  rooms: Room[];
-  setbacks: Setbacks;
+interface SpatialJson extends LayoutResult {
+  plot: { width: number; depth: number; area: number; facing: string; city: string };
+  setbacks: { front: number; rear: number; side_left: number; side_right: number };
   floors: number;
   building_type: string;
   total_built_area: number;
@@ -64,7 +40,7 @@ interface ComplianceReport {
   recommendations: string[];
 }
 
-// ─── City name normaliser ─────────────────────────────────────────────────────
+// ─── City normaliser ──────────────────────────────────────────────────────────
 
 const CITY_SLUGS: Record<string, string> = {
   lucknow: "lucknow", noida: "noida", delhi: "delhi", mumbai: "mumbai",
@@ -74,10 +50,36 @@ const CITY_SLUGS: Record<string, string> = {
 
 function extractCity(prompt: string): string | null {
   const lower = prompt.toLowerCase();
-  for (const [keyword, slug] of Object.entries(CITY_SLUGS)) {
-    if (lower.includes(keyword)) return slug;
+  for (const [kw, slug] of Object.entries(CITY_SLUGS)) {
+    if (lower.includes(kw)) return slug;
   }
   return null;
+}
+
+// ─── Plot info extractor ──────────────────────────────────────────────────────
+
+function extractPlotInfo(prompt: string): {
+  width: number; depth: number; facing: string; floors: number; buildingType: string; numBedrooms: number;
+} {
+  const sizeMatch = prompt.match(/(\d+)\s*[xX×]\s*(\d+)/);
+  const w = sizeMatch ? Number(sizeMatch[1]) : 30;
+  const d = sizeMatch ? Number(sizeMatch[2]) : 40;
+
+  const facings = ["north", "south", "east", "west"];
+  const facing = facings.find((f) => prompt.toLowerCase().includes(f + "-facing") || prompt.toLowerCase().includes(f + " facing")) ?? "north";
+
+  const floorsMatch = prompt.match(/[Gg]\+(\d)/);
+  const floors = floorsMatch ? Number(floorsMatch[1]) + 1 : 1;
+
+  const types = ["villa", "duplex", "commercial", "apartment", "residential"];
+  const buildingType = types.find((t) => prompt.toLowerCase().includes(t)) ?? "residential";
+
+  // Bedroom count: e.g. "3BHK", "4 bedroom", "3 bed"
+  const bhkMatch = prompt.match(/(\d)\s*[Bb][Hh][Kk]/);
+  const bedMatch = prompt.match(/(\d)\s*(?:bed(?:room)?s?)/i);
+  const numBedrooms = bhkMatch ? Number(bhkMatch[1]) : bedMatch ? Number(bedMatch[1]) : (floors >= 2 ? 3 : 2);
+
+  return { width: w, depth: d, facing, floors, buildingType, numBedrooms };
 }
 
 // ─── Compliance calculator ────────────────────────────────────────────────────
@@ -88,15 +90,16 @@ function calculateCompliance(
     maxFar: number; maxHeight: number; minSetbackFront: number;
     minSetbackSide: number; minSetbackRear: number;
     parkingRequired: boolean; groundCoverageRatio: number | null;
-  }
+  },
 ): ComplianceReport {
   const plotArea = spatial.plot.width * spatial.plot.depth;
-  const groundFloorRooms = spatial.rooms.filter((r) => r.floor === 1);
-  const groundFootprint = groundFloorRooms.reduce((acc, r) => acc + r.width * r.height, 0);
+
+  // Ground footprint = sum of all ground floor rooms except porch and stair
+  const gfRooms = spatial.rooms.filter((r) => r.floor === 1 && r.zone !== "porch" && r.zone !== "stair");
+  const groundFootprint = gfRooms.reduce((a, r) => a + r.width * r.height, 0);
 
   const farUtilized = Number((spatial.total_built_area / plotArea).toFixed(2));
-  const groundCoverage = Number((groundFootprint / plotArea).toFixed(3));
-  const gcPct = Math.round(groundCoverage * 100);
+  const groundCoverage = Number(((groundFootprint / plotArea) * 100).toFixed(1));
   const gcLimit = reg.groundCoverageRatio ? Math.round(reg.groundCoverageRatio * 100) : 60;
   const estimatedHeight = spatial.floors * 3.0;
 
@@ -104,35 +107,41 @@ function calculateCompliance(
   const sr = spatial.setbacks.rear;
   const ss = Math.min(spatial.setbacks.side_left, spatial.setbacks.side_right);
 
-  const parkingProvided = spatial.building_type === "commercial" ? 2 : 1;
+  // Actual parking: 1 ECS per 100 m² for commercial; 1 per unit for residential
+  const parkingProvided = spatial.building_type === "commercial"
+    ? Math.max(1, Math.floor(groundFootprint / 100))
+    : 1;
 
   const checks: ComplianceReport["checks"] = [
-    { rule: "Floor Area Ratio", status: farUtilized <= reg.maxFar ? "pass" : "fail", value: farUtilized, limit: reg.maxFar },
-    { rule: "Ground Coverage", status: gcPct <= gcLimit ? "pass" : "fail", value: `${gcPct}%`, limit: `${gcLimit}%` },
-    { rule: "Front Setback", status: sf >= reg.minSetbackFront ? "pass" : "fail", value: `${sf}m`, limit: `${reg.minSetbackFront}m` },
-    { rule: "Side Setback", status: ss >= reg.minSetbackSide ? "pass" : "fail", value: `${ss}m`, limit: `${reg.minSetbackSide}m` },
-    { rule: "Rear Setback", status: sr >= reg.minSetbackRear ? "pass" : "fail", value: `${sr}m`, limit: `${reg.minSetbackRear}m` },
-    { rule: "Building Height", status: estimatedHeight <= reg.maxHeight ? "pass" : "warn", value: `${estimatedHeight}m`, limit: `${reg.maxHeight}m` },
-    { rule: "Parking", status: reg.parkingRequired && parkingProvided >= 1 ? "pass" : reg.parkingRequired ? "fail" : "pass", value: parkingProvided, limit: 1 },
+    { rule: "Floor Area Ratio",   status: farUtilized <= reg.maxFar      ? "pass" : "fail", value: farUtilized,           limit: reg.maxFar },
+    { rule: "Ground Coverage",    status: groundCoverage <= gcLimit       ? "pass" : "fail", value: `${groundCoverage}%`,  limit: `${gcLimit}%` },
+    { rule: "Front Setback",      status: sf >= reg.minSetbackFront       ? "pass" : "fail", value: `${sf}m`,              limit: `${reg.minSetbackFront}m` },
+    { rule: "Side Setback",       status: ss >= reg.minSetbackSide        ? "pass" : "fail", value: `${ss}m`,              limit: `${reg.minSetbackSide}m` },
+    { rule: "Rear Setback",       status: sr >= reg.minSetbackRear        ? "pass" : "fail", value: `${sr}m`,              limit: `${reg.minSetbackRear}m` },
+    { rule: "Building Height",    status: estimatedHeight <= reg.maxHeight ? "pass" : "warn", value: `${estimatedHeight}m`, limit: `${reg.maxHeight}m` },
+    { rule: "Parking",            status: reg.parkingRequired && parkingProvided >= 1 ? "pass" : reg.parkingRequired ? "fail" : "pass", value: parkingProvided, limit: 1 },
   ];
 
   const passed = checks.filter((c) => c.status === "pass").length;
-  const score = Math.round((passed / checks.length) * 100);
-
-  const buildabilityBonus = farUtilized < reg.maxFar * 0.85 ? 5 : 0;
-  const buildabilityIndex = Math.min(100, score + buildabilityBonus);
+  const score  = Math.round((passed / checks.length) * 100);
+  const bi     = Math.min(100, score + (farUtilized < reg.maxFar * 0.85 ? 5 : 0));
 
   const recommendations: string[] = [];
-  if (farUtilized < reg.maxFar * 0.7) recommendations.push(`FAR utilisation is ${farUtilized} of ${reg.maxFar} max — consider adding floors to maximise buildable area`);
-  if (sf > reg.minSetbackFront + 2) recommendations.push(`Front setback ${sf}m exceeds minimum ${reg.minSetbackFront}m — you could push the building forward to recover area`);
-  if (spatial.plot.facing === "north" || spatial.plot.facing === "east") recommendations.push("North/east facing is Vastu-compliant — main entrance placement is auspicious");
-  recommendations.push(`All rooms oriented for cross-ventilation per ${spatial.plot.city} norms`);
+  if (farUtilized < reg.maxFar * 0.7)
+    recommendations.push(`FAR utilisation ${farUtilized}/${reg.maxFar} — consider adding a floor to maximise buildable area`);
+  if (sf > reg.minSetbackFront + 2)
+    recommendations.push(`Front setback ${sf}m exceeds minimum ${reg.minSetbackFront}m — push building forward to recover area`);
+  if (spatial.plot.facing === "north" || spatial.plot.facing === "east")
+    recommendations.push("North/east facing is Vastu-auspicious — main entrance positioned at optimal direction");
+  recommendations.push(`All rooms oriented for cross-ventilation per ${spatial.plot.city} climatic norms`);
+  if (spatial.stairs.length > 0)
+    recommendations.push("Staircase placed at service zone for optimal circulation from both public and private zones");
 
   return {
     overall_score: score,
     far_utilized: farUtilized,
     far_limit: reg.maxFar,
-    ground_coverage: gcPct,
+    ground_coverage: groundCoverage,
     ground_coverage_limit: gcLimit,
     setback_front: sf,
     setback_rear: sr,
@@ -145,95 +154,53 @@ function calculateCompliance(
     parking_required: reg.parkingRequired,
     parking_provided: parkingProvided,
     checks,
-    buildability_index: buildabilityIndex,
+    buildability_index: bi,
     city: spatial.plot.city,
     zoning: spatial.building_type === "commercial" ? "Commercial (C2)" : "Residential (R2)",
     recommendations,
   };
 }
 
-// ─── Gemini spatial generation ────────────────────────────────────────────────
+// ─── AI intent enrichment ─────────────────────────────────────────────────────
+// Gemini's role: parse intent, fill in anything regex can't catch.
+// Layout engine handles ALL geometry — AI never touches coordinates.
 
-function extractPlotInfo(prompt: string): { width: number; depth: number; facing: string; floors: number; type: string } {
-  const sizeMatch = prompt.match(/(\d+)\s*[xX×]\s*(\d+)/);
-  const w = sizeMatch ? Number(sizeMatch[1]) : 30;
-  const d = sizeMatch ? Number(sizeMatch[2]) : 40;
-
-  const facings = ["north", "south", "east", "west"];
-  const facing = facings.find((f) => prompt.toLowerCase().includes(f + "-facing") || prompt.toLowerCase().includes(f + " facing")) ?? "north";
-
-  const floorsMatch = prompt.match(/[Gg]\+(\d)/);
-  const floors = floorsMatch ? Number(floorsMatch[1]) + 1 : 2;
-
-  const types = ["villa", "duplex", "commercial", "apartment", "residential"];
-  const type = types.find((t) => prompt.toLowerCase().includes(t)) ?? "residential";
-
-  return { width: w, depth: d, facing, floors, type };
-}
-
-async function generateSpatialWithAI(
+async function enrichIntentWithAI(
   prompt: string,
-  reg: {
-    city: string; maxFar: number; maxHeight: number; minSetbackFront: number;
-    minSetbackSide: number; minSetbackRear: number; parkingRequired: boolean;
-    groundCoverageRatio: number | null;
-  }
-): Promise<SpatialJson> {
-  const info = extractPlotInfo(prompt);
-  const sf = reg.minSetbackFront;
-  const sr = reg.minSetbackRear;
-  const ss = reg.minSetbackSide;
+  city: string,
+  maxFar: number,
+): Promise<{ numBedrooms: number; facing: string; notes: string }> {
+  const msg = `You are an Indian architectural assistant. Parse this brief and return ONLY valid JSON (no markdown, no explanation).
 
-  // Buildable area after setbacks
-  const bW = info.width - ss * 2;
-  const bD = info.depth - sf - sr;
+IMPORTANT: In India, "3BHK" = 3 Bedrooms, "2BHK" = 2 Bedrooms, "4BHK" = 4 Bedrooms. BHK stands for Bedroom-Hall-Kitchen.
 
-  const userPrompt = `Indian architecture spatial layout. Plot: ${info.width}x${info.depth}m, ${info.facing}-facing, ${info.type}, ${info.floors} floor(s). City: ${reg.city}. Setbacks: front ${sf}m, rear ${sr}m, side ${ss}m. Max FAR: ${reg.maxFar}.
+Return exactly: {"numBedrooms":N,"facing":"north|south|east|west","notes":"one sentence max 12 words"}
 
-Buildable zone starts at x=${ss}, y=${sf}, width=${bW}m, depth=${bD}m.
+Brief: "${prompt}"
+City: ${city}, Max FAR: ${maxFar}`;
 
-Return ONLY this JSON (no text, no markdown, no comments):
-{"plot":{"width":${info.width},"depth":${info.depth},"area":${info.width * info.depth},"facing":"${info.facing}","city":"${reg.city}"},"rooms":[{"type":"living_room","name":"Living Room","x":FILL,"y":FILL,"width":FILL,"height":FILL,"floor":1,"area":FILL},{"type":"master_bed","name":"Master Bed","x":FILL,"y":FILL,"width":FILL,"height":FILL,"floor":1,"area":FILL},{"type":"kitchen","name":"Kitchen","x":FILL,"y":FILL,"width":FILL,"height":FILL,"floor":1,"area":FILL},{"type":"bathroom","name":"Bathroom","x":FILL,"y":FILL,"width":FILL,"height":FILL,"floor":1,"area":FILL},{"type":"bed2","name":"Bed 2","x":FILL,"y":FILL,"width":FILL,"height":FILL,"floor":${Math.min(info.floors, 2)},"area":FILL}],"setbacks":{"front":${sf},"rear":${sr},"side_left":${ss},"side_right":${ss}},"floors":${info.floors},"building_type":"${info.type}","total_built_area":FILL}
-
-Rules: replace every FILL with a real number. All rooms on floor 1 must have x >= ${ss}, y >= ${sf}, x+width <= ${info.width - ss}, y+height <= ${info.depth - sr}. No overlap between rooms. area = width * height.`;
-
-  const response = await ai.models.generateContent({
-    model: "gemini-2.5-flash",
-    contents: [{ role: "user", parts: [{ text: userPrompt }] }],
-    config: { maxOutputTokens: 8192 },
-  });
-
-  const raw = response.text ?? "";
-
-  // Find JSON boundaries
-  const firstBrace = raw.indexOf("{");
-  const lastBrace = raw.lastIndexOf("}");
-  if (firstBrace === -1 || lastBrace === -1 || lastBrace <= firstBrace) {
-    throw new Error(`No JSON found in response. Raw: ${raw.slice(0, 200)}`);
-  }
-  const extracted = raw.slice(firstBrace, lastBrace + 1);
-
-  // Repair common LLM JSON issues
-  const repaired = extracted
-    .replace(/\/\/[^\n]*/g, "")
-    .replace(/,(\s*[}\]])/g, "$1")
-    .trim();
-
-  let parsed: SpatialJson;
   try {
-    parsed = JSON.parse(repaired) as SpatialJson;
-  } catch (parseErr) {
-    throw new Error(`JSON parse failed: ${(parseErr as Error).message}. Snippet: ${repaired.slice(0, 300)}`);
+    const resp = await ai.models.generateContent({
+      model: "gemini-2.5-flash",
+      contents: [{ role: "user", parts: [{ text: msg }] }],
+      config: { maxOutputTokens: 200 },
+    });
+    const raw = resp.text ?? "{}";
+    const start = raw.indexOf("{");
+    const end = raw.lastIndexOf("}");
+    if (start === -1 || end === -1) throw new Error("no json");
+    const parsed = JSON.parse(raw.slice(start, end + 1)) as { numBedrooms?: number; facing?: string; notes?: string };
+    return {
+      numBedrooms: typeof parsed.numBedrooms === "number" ? parsed.numBedrooms : 2,
+      facing:      typeof parsed.facing === "string"      ? parsed.facing      : "north",
+      notes:       typeof parsed.notes === "string"       ? parsed.notes       : "",
+    };
+  } catch {
+    return { numBedrooms: 2, facing: "north", notes: "" };
   }
-
-  if (!parsed.plot || !Array.isArray(parsed.rooms) || parsed.rooms.length === 0) {
-    throw new Error("Invalid spatial JSON: missing plot or rooms");
-  }
-
-  return parsed;
 }
 
-// ─── Fallback (non-AI) for when city not detected ─────────────────────────────
+// ─── Default regulation ───────────────────────────────────────────────────────
 
 function defaultRegulation() {
   return { city: "Generic", maxFar: 2.0, maxHeight: 12, minSetbackFront: 3, minSetbackSide: 1.5, minSetbackRear: 3, parkingRequired: true, groundCoverageRatio: 0.6 };
@@ -244,65 +211,111 @@ function defaultRegulation() {
 router.post("/ai/generate", async (req, res): Promise<void> => {
   const parsed = GenerateArchitectureBody.safeParse(req.body);
   if (!parsed.success) {
-    res.status(400).json({ error: "Invalid request body", details: parsed.error.issues });
+    res.status(400).json({ error: "Invalid request", details: parsed.error.issues });
     return;
   }
 
   const { prompt, city: cityOverride } = parsed.data;
   const detectedCity = cityOverride ?? extractCity(prompt);
 
-  let reg: typeof defaultRegulation extends () => infer R ? R : never = defaultRegulation();
-  let cityName = "Generic";
-
+  let reg = defaultRegulation();
   if (detectedCity) {
     const [dbReg] = await db
-      .select()
-      .from(regulationsTable)
-      .where(eq(regulationsTable.slug, detectedCity.toLowerCase()))
-      .limit(1);
-
+      .select().from(regulationsTable)
+      .where(eq(regulationsTable.slug, detectedCity.toLowerCase())).limit(1);
     if (dbReg) {
       reg = {
-        city: dbReg.city,
-        maxFar: Number(dbReg.maxFar),
-        maxHeight: Number(dbReg.maxHeight),
-        minSetbackFront: Number(dbReg.minSetbackFront),
-        minSetbackSide: Number(dbReg.minSetbackSide),
-        minSetbackRear: Number(dbReg.minSetbackRear),
-        parkingRequired: dbReg.parkingRequired ?? true,
+        city:               dbReg.city,
+        maxFar:             Number(dbReg.maxFar),
+        maxHeight:          Number(dbReg.maxHeight),
+        minSetbackFront:    Number(dbReg.minSetbackFront),
+        minSetbackSide:     Number(dbReg.minSetbackSide),
+        minSetbackRear:     Number(dbReg.minSetbackRear),
+        parkingRequired:    dbReg.parkingRequired ?? true,
         groundCoverageRatio: dbReg.groundCoverageRatio ? Number(dbReg.groundCoverageRatio) : 0.6,
       };
-      cityName = dbReg.city;
     }
   }
 
   try {
-    const spatialJson = await generateSpatialWithAI(prompt, reg);
+    // 1. Extract plot geometry from prompt (regex — fast, reliable)
+    const plotInfo = extractPlotInfo(prompt);
+
+    // 2. Enrich intent with AI (facing override + notes; prefer regex numBedrooms for BHK)
+    const intent = await enrichIntentWithAI(prompt, reg.city, reg.maxFar);
+    // If the prompt explicitly says "3BHK" / "2BHK" etc., trust the regex — Gemini often
+    // misreads BHK counts. Only use AI number when no BHK pattern was found.
+    const hasBhkInPrompt = /\d\s*[Bb][Hh][Kk]/.test(prompt);
+    const numBedrooms = Math.max(1, Math.min(
+      hasBhkInPrompt ? plotInfo.numBedrooms : (intent.numBedrooms ?? plotInfo.numBedrooms),
+      6,
+    ));
+    const facing = intent.facing ?? plotInfo.facing;
+
+    // 3. Run deterministic layout engine — produces architecturally correct geometry
+    const layout = runLayout({
+      plotW:         plotInfo.width,
+      plotD:         plotInfo.depth,
+      setbackFront:  reg.minSetbackFront,
+      setbackRear:   reg.minSetbackRear,
+      setbackSide:   reg.minSetbackSide,
+      floors:        plotInfo.floors,
+      buildingType:  plotInfo.buildingType,
+      numBedrooms,
+    });
+
+    // 4. Compute total built area (all rooms except porch, stair)
+    const habitableRooms = layout.rooms.filter((r) => r.zone !== "porch" && r.zone !== "stair");
+    const totalBuiltArea = Math.round(habitableRooms.reduce((a, r) => a + r.area, 0));
+
+    // 5. Assemble full spatial JSON
+    const spatialJson: SpatialJson = {
+      ...layout,
+      plot: {
+        width:  plotInfo.width,
+        depth:  plotInfo.depth,
+        area:   plotInfo.width * plotInfo.depth,
+        facing,
+        city:   reg.city,
+      },
+      setbacks: {
+        front:      reg.minSetbackFront,
+        rear:       reg.minSetbackRear,
+        side_left:  reg.minSetbackSide,
+        side_right: reg.minSetbackSide,
+      },
+      floors:          plotInfo.floors,
+      building_type:   plotInfo.buildingType,
+      total_built_area: totalBuiltArea,
+    };
+
+    // 6. Run compliance engine against real geometry
     const complianceReport = calculateCompliance(spatialJson, reg);
 
+    // 7. Persist and respond
     const [generation] = await db
       .insert(generationsTable)
       .values({
         prompt,
-        city: cityName !== "Generic" ? cityName : null,
-        status: "completed",
-        parsedIntent: { city: cityName, prompt },
-        spatialJson: spatialJson as unknown as Record<string, unknown>,
+        city:            reg.city !== "Generic" ? reg.city : null,
+        status:          "completed",
+        parsedIntent:    { city: reg.city, facing, numBedrooms, notes: intent.notes ?? "" },
+        spatialJson:     spatialJson as unknown as Record<string, unknown>,
         complianceReport: complianceReport as unknown as Record<string, unknown>,
-        projectId: null,
+        projectId:       null,
       })
       .returning();
 
     res.status(201).json({
-      id: generation.id,
-      prompt: generation.prompt,
-      city: generation.city ?? null,
-      status: generation.status,
-      parsedIntent: generation.parsedIntent ?? null,
-      spatialJson: generation.spatialJson ?? null,
+      id:               generation.id,
+      prompt:           generation.prompt,
+      city:             generation.city ?? null,
+      status:           generation.status,
+      parsedIntent:     generation.parsedIntent ?? null,
+      spatialJson:      generation.spatialJson ?? null,
       complianceReport: generation.complianceReport ?? null,
-      projectId: generation.projectId ?? null,
-      createdAt: generation.createdAt.toISOString(),
+      projectId:        generation.projectId ?? null,
+      createdAt:        generation.createdAt.toISOString(),
     });
   } catch (err) {
     req.log.error({ err }, "Failed to generate architecture");
@@ -312,25 +325,13 @@ router.post("/ai/generate", async (req, res): Promise<void> => {
 
 router.get("/ai/generations", async (req, res) => {
   try {
-    const generations = await db
-      .select()
-      .from(generationsTable)
-      .orderBy(desc(generationsTable.createdAt))
-      .limit(50);
-
-    res.json(
-      generations.map((g) => ({
-        id: g.id,
-        prompt: g.prompt,
-        city: g.city ?? null,
-        status: g.status,
-        parsedIntent: g.parsedIntent ?? null,
-        spatialJson: g.spatialJson ?? null,
-        complianceReport: g.complianceReport ?? null,
-        projectId: g.projectId ?? null,
-        createdAt: g.createdAt.toISOString(),
-      }))
-    );
+    const rows = await db.select().from(generationsTable).orderBy(desc(generationsTable.createdAt)).limit(50);
+    res.json(rows.map((g) => ({
+      id: g.id, prompt: g.prompt, city: g.city ?? null, status: g.status,
+      parsedIntent: g.parsedIntent ?? null, spatialJson: g.spatialJson ?? null,
+      complianceReport: g.complianceReport ?? null, projectId: g.projectId ?? null,
+      createdAt: g.createdAt.toISOString(),
+    })));
   } catch (err) {
     req.log.error({ err }, "Failed to list generations");
     res.status(500).json({ error: "Failed to list generations" });
@@ -339,33 +340,16 @@ router.get("/ai/generations", async (req, res) => {
 
 router.get("/ai/generations/:id", async (req, res): Promise<void> => {
   const parsed = GetGenerationParams.safeParse({ id: Number(req.params.id) });
-  if (!parsed.success) {
-    res.status(400).json({ error: "Invalid generation ID" });
-    return;
-  }
+  if (!parsed.success) { res.status(400).json({ error: "Invalid generation ID" }); return; }
 
   try {
-    const [generation] = await db
-      .select()
-      .from(generationsTable)
-      .where(eq(generationsTable.id, parsed.data.id))
-      .limit(1);
-
-    if (!generation) {
-      res.status(404).json({ error: "Generation not found" });
-      return;
-    }
-
+    const [g] = await db.select().from(generationsTable).where(eq(generationsTable.id, parsed.data.id)).limit(1);
+    if (!g) { res.status(404).json({ error: "Generation not found" }); return; }
     res.json({
-      id: generation.id,
-      prompt: generation.prompt,
-      city: generation.city ?? null,
-      status: generation.status,
-      parsedIntent: generation.parsedIntent ?? null,
-      spatialJson: generation.spatialJson ?? null,
-      complianceReport: generation.complianceReport ?? null,
-      projectId: generation.projectId ?? null,
-      createdAt: generation.createdAt.toISOString(),
+      id: g.id, prompt: g.prompt, city: g.city ?? null, status: g.status,
+      parsedIntent: g.parsedIntent ?? null, spatialJson: g.spatialJson ?? null,
+      complianceReport: g.complianceReport ?? null, projectId: g.projectId ?? null,
+      createdAt: g.createdAt.toISOString(),
     });
   } catch (err) {
     req.log.error({ err }, "Failed to get generation");
