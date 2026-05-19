@@ -1,0 +1,246 @@
+# AI Architect India — Phase 2 Completion Verification Prompt
+
+You have completed Phase 2 implementation for “AI Architect India”.
+
+Now perform a FULL architectural audit of the system and verify every major subsystem is working correctly.
+
+DO NOT give generic summaries.
+
+Perform a REAL implementation review.
+
+==================================================
+VERIFY THESE SYSTEMS
+====================
+
+1. Authentication system
+2. Protected routes
+3. Workspace shell
+4. AI spatial assistant
+5. Regulation database
+6. Bylaws ingestion pipeline
+7. Rules engine integration
+8. Buildability calculations
+9. SEO architecture
+10. Internal linking
+11. AI-search optimization
+12. Project persistence
+13. API architecture
+14. Spatial JSON structure
+15. Responsive UX
+16. Performance optimization
+
+==================================================
+AUTHENTICATION AUDIT
+====================
+
+Verify:
+
+* signup works
+* login works
+* logout works
+* session persistence works
+* protected workspace routes work
+* Supabase auth integration works
+
+Check:
+
+* auth redirects
+* loading states
+* auth UI polish
+* mobile responsiveness
+
+==================================================
+WORKSPACE AUDIT
+===============
+
+Verify the workspace feels like:
+
+# “computational architecture operating system”
+
+NOT:
+
+* dashboard
+* SaaS admin panel
+* generic React template
+
+Check:
+
+* immersive drafting atmosphere
+* center canvas dominance
+* AI reasoning panel
+* buildability intelligence panel
+* motion quality
+* spatial hierarchy
+* typography consistency
+
+==================================================
+BYLAWS SYSTEM AUDIT
+===================
+
+Verify:
+
+* bylaws.rar extraction works
+* regulation parsing works
+* structured JSON conversion works
+* Supabase regulation storage works
+* regulation lookup works
+
+Check integrated cities:
+
+* Lucknow
+* Noida
+* Delhi
+* Gurgaon
+* Bangalore
+* Hyderabad
+* Pune
+* Mumbai
+* Chennai
+* Jaipur
+
+==================================================
+RULES ENGINE AUDIT
+==================
+
+Verify:
+
+* FAR calculations
+* setback calculations
+* parking logic
+* road-width restrictions
+* zoning validation
+* compliance scoring
+
+Confirm:
+Microsoft RulesEngine integration is functioning correctly.
+
+==================================================
+AI PARSING AUDIT
+================
+
+Test prompts:
+
+“30x40 east-facing duplex in Lucknow”
+
+“Commercial G+4 with basement parking in Noida”
+
+“Luxury villa with vastu and garden”
+
+Verify:
+
+* structured spatial JSON generation
+* accurate parsing
+* no hallucinated geometry
+* correct city detection
+
+==================================================
+SEO SYSTEM AUDIT
+================
+
+Verify:
+
+* dynamic metadata
+* OpenGraph tags
+* schema.org support
+* semantic headings
+* AI-search optimization
+* internal linking
+
+Check routes:
+
+/house-plan/[slug]
+/city/[city]
+/calculator/[type]
+/building-bylaws/[city]
+
+==================================================
+DESIGN QUALITY AUDIT
+====================
+
+Evaluate honestly:
+
+Does the product feel:
+
+* premium
+* cinematic
+* architectural
+* spatial
+* computational
+* venture-scale
+
+OR does it still feel:
+
+* dashboard-like
+* template-based
+* generic SaaS
+
+==================================================
+PERFORMANCE AUDIT
+=================
+
+Check:
+
+* Lighthouse score
+* render performance
+* lazy loading
+* animation smoothness
+* API response speed
+* mobile responsiveness
+
+==================================================
+CRITICAL GAP ANALYSIS
+=====================
+
+Identify:
+
+* weak areas
+* fake implementations
+* placeholder systems
+* non-functional UI
+* missing integrations
+* scalability risks
+* technical debt
+
+DO NOT hide problems.
+
+==================================================
+IMPORTANT
+=========
+
+Be brutally honest.
+
+Do NOT say:
+“everything is complete”
+
+if:
+
+* geometry is fake
+* 3D is placeholder
+* rules are mocked
+* AI is simulated
+* integrations are partial
+
+==================================================
+FINAL REPORT FORMAT
+===================
+
+Provide:
+
+1. Completed systems
+2. Partially completed systems
+3. Fake/mock implementations
+4. Missing integrations
+5. Performance issues
+6. UX weaknesses
+7. Technical debt
+8. Highest-priority next milestone
+
+==================================================
+MOST IMPORTANT
+==============
+
+The next major phase should likely be:
+
+# “Procedural Geometry + Real 2D/3D Spatial Generation”
+
+Evaluate whether the platform is now ready for that transition.
