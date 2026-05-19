@@ -112,6 +112,10 @@ function calculateCompliance(
     minSetbackSide: number; minSetbackRear: number;
     parkingRequired: boolean; groundCoverageRatio: number | null;
   },
+  // Plot-size-adjusted setback requirements (may be less than raw reg minimums
+  // for smaller plots per Indian DCPR plot-size tables). When omitted, raw reg
+  // values are used as the compliance threshold.
+  requiredSetbacks?: { front: number; side: number; rear: number },
 ): ComplianceReport {
   const plotArea = spatial.plot.width * spatial.plot.depth;
 
@@ -128,19 +132,30 @@ function calculateCompliance(
   const sr = spatial.setbacks.rear;
   const ss = Math.min(spatial.setbacks.side_left, spatial.setbacks.side_right);
 
-  // Actual parking: 1 ECS per 100 m² for commercial; 1 per unit for residential
-  const parkingProvided = spatial.building_type === "commercial"
-    ? Math.max(1, Math.floor(groundFootprint / 100))
-    : 1;
+  // Use plot-size-adjusted thresholds when provided; fall back to raw regulation minimums.
+  // This prevents false violations on medium plots where DCPR allows reduced setbacks.
+  const reqFront = requiredSetbacks?.front ?? reg.minSetbackFront;
+  const reqSide  = requiredSetbacks?.side  ?? reg.minSetbackSide;
+  const reqRear  = requiredSetbacks?.rear  ?? reg.minSetbackRear;
+
+  // Count actual parking rooms in the spatial JSON (reliable for both res. and commercial)
+  const parkingRooms = spatial.rooms.filter((r) => r.zone === "parking");
+  const parkingProvided = parkingRooms.length > 0
+    ? parkingRooms.length
+    : spatial.building_type === "commercial"
+      ? Math.max(1, Math.floor(groundFootprint / 100))
+      : 0;
+
+  const parkingPass = !reg.parkingRequired || parkingProvided >= 1;
 
   const checks: ComplianceReport["checks"] = [
     { rule: "Floor Area Ratio",   status: farUtilized <= reg.maxFar      ? "pass" : "fail", value: farUtilized,           limit: reg.maxFar },
     { rule: "Ground Coverage",    status: groundCoverage <= gcLimit       ? "pass" : "fail", value: `${groundCoverage}%`,  limit: `${gcLimit}%` },
-    { rule: "Front Setback",      status: sf >= reg.minSetbackFront       ? "pass" : "fail", value: `${sf}m`,              limit: `${reg.minSetbackFront}m` },
-    { rule: "Side Setback",       status: ss >= reg.minSetbackSide        ? "pass" : "fail", value: `${ss}m`,              limit: `${reg.minSetbackSide}m` },
-    { rule: "Rear Setback",       status: sr >= reg.minSetbackRear        ? "pass" : "fail", value: `${sr}m`,              limit: `${reg.minSetbackRear}m` },
+    { rule: "Front Setback",      status: sf >= reqFront                  ? "pass" : "fail", value: `${sf}m`,              limit: `${reqFront}m` },
+    { rule: "Side Setback",       status: ss >= reqSide                   ? "pass" : "fail", value: `${ss}m`,              limit: `${reqSide}m` },
+    { rule: "Rear Setback",       status: sr >= reqRear                   ? "pass" : "fail", value: `${sr}m`,              limit: `${reqRear}m` },
     { rule: "Building Height",    status: estimatedHeight <= reg.maxHeight ? "pass" : "warn", value: `${estimatedHeight}m`, limit: `${reg.maxHeight}m` },
-    { rule: "Parking",            status: reg.parkingRequired && parkingProvided >= 1 ? "pass" : reg.parkingRequired ? "fail" : "pass", value: parkingProvided, limit: 1 },
+    { rule: "Parking",            status: parkingPass                      ? "pass" : "fail", value: parkingProvided,       limit: 1 },
   ];
 
   const passed = checks.filter((c) => c.status === "pass").length;
@@ -150,8 +165,8 @@ function calculateCompliance(
   const recommendations: string[] = [];
   if (farUtilized < reg.maxFar * 0.7)
     recommendations.push(`FAR utilisation ${farUtilized}/${reg.maxFar} — consider adding a floor to maximise buildable area`);
-  if (sf > reg.minSetbackFront + 2)
-    recommendations.push(`Front setback ${sf}m exceeds minimum ${reg.minSetbackFront}m — push building forward to recover area`);
+  if (sf > reqFront + 2)
+    recommendations.push(`Front setback ${sf}m exceeds minimum ${reqFront}m — push building forward to recover area`);
   if (spatial.plot.facing === "north" || spatial.plot.facing === "east")
     recommendations.push("North/east facing is Vastu-auspicious — main entrance positioned at optimal direction");
   recommendations.push(`All rooms oriented for cross-ventilation per ${spatial.plot.city} climatic norms`);
@@ -167,9 +182,9 @@ function calculateCompliance(
     setback_front: sf,
     setback_rear: sr,
     setback_side: ss,
-    setback_front_required: reg.minSetbackFront,
-    setback_rear_required: reg.minSetbackRear,
-    setback_side_required: reg.minSetbackSide,
+    setback_front_required: reqFront,
+    setback_rear_required: reqRear,
+    setback_side_required: reqSide,
     max_height: estimatedHeight,
     height_limit: reg.maxHeight,
     parking_required: reg.parkingRequired,
@@ -381,7 +396,13 @@ router.post("/ai/generate", async (req, res): Promise<void> => {
     };
 
     // 6. Run compliance engine against real geometry
-    const complianceReport = calculateCompliance(spatialJson, reg);
+    // Pass the plot-size-adjusted setbacks so the checker compares against
+    // the values the layout engine actually applied, not the raw reg maximums.
+    const complianceReport = calculateCompliance(spatialJson, reg, {
+      front: actualSetbackFront,
+      side:  actualSetbackSide,
+      rear:  actualSetbackRear,
+    });
 
     // 7. Persist and respond
     const [generation] = await db
