@@ -75,16 +75,16 @@ interface ComplianceReport {
   city: string; zoning: string; recommendations: string[];
 }
 
-// ─── Zone palette ─────────────────────────────────────────────────────────────
+// ─── Zone palette — light-background architectural style ──────────────────────
 
 const ZONE_STYLE: Record<RoomZone, { fill: string; fillOpacity: number; label: string }> = {
-  porch:    { fill: "#f59e0b", fillOpacity: 0.10, label: "ENTRY"   },
-  parking:  { fill: "#6b7280", fillOpacity: 0.14, label: "PARKING" },
-  public:   { fill: "#f59e0b", fillOpacity: 0.06, label: "PUBLIC"  },
-  service:  { fill: "#22d3ee", fillOpacity: 0.06, label: "SERVICE" },
-  private:  { fill: "#4ade80", fillOpacity: 0.06, label: "PRIVATE" },
-  stair:    { fill: "#a78bfa", fillOpacity: 0.14, label: "STAIR"   },
-  corridor: { fill: "#94a3b8", fillOpacity: 0.08, label: "CIRC."   },
+  porch:    { fill: "#fef3c7", fillOpacity: 0.90, label: "ENTRY"   },
+  parking:  { fill: "#d1d5db", fillOpacity: 0.85, label: "PARKING" },
+  public:   { fill: "#fff8e1", fillOpacity: 0.92, label: "PUBLIC"  },
+  service:  { fill: "#e0f2f1", fillOpacity: 0.88, label: "SERVICE" },
+  private:  { fill: "#e3f2fd", fillOpacity: 0.88, label: "PRIVATE" },
+  stair:    { fill: "#f3e5f5", fillOpacity: 0.88, label: "STAIR"   },
+  corridor: { fill: "#eeeeee", fillOpacity: 0.85, label: "CIRC."   },
 };
 
 // ─── AI compute log ───────────────────────────────────────────────────────────
@@ -128,112 +128,113 @@ function AiComputeLog({ running }: { running: boolean }) {
   );
 }
 
-// ─── Furniture symbols ────────────────────────────────────────────────────────
+// ─── Furniture symbols — dark-on-light architectural style ────────────────────
 
 function BedSymbol({ x, y, w, h }: { x: number; y: number; w: number; h: number }) {
-  const pH   = Math.min(h * 0.32, 22);
-  const half = Math.max(4, (w - 10) / 2);
+  const pH   = Math.min(h * 0.30, 20);
+  const half = Math.max(4, (w - 8) / 2);
   return (
-    <g opacity={0.5}>
-      <rect x={x} y={y} width={w} height={h} fill="none" stroke="#f59e0b" strokeWidth={0.8} rx="1" />
-      <rect x={x + 1} y={y + 1} width={w - 2} height={pH} fill="#f59e0b" fillOpacity={0.18} />
-      {w > 20 && (
+    <g>
+      <rect x={x} y={y} width={w} height={h} fill="#efebe9" stroke="#5d4037" strokeWidth={0.8} rx="1" />
+      <rect x={x + 1} y={y + 1} width={w - 2} height={pH} fill="#bcaaa4" />
+      {w > 18 && (
         <>
-          <rect x={x + 3}         y={y + 3} width={half} height={pH - 5} fill="#f59e0b" fillOpacity={0.28} rx="1" />
-          <rect x={x + 5 + half}  y={y + 3} width={half} height={pH - 5} fill="#f59e0b" fillOpacity={0.28} rx="1" />
+          <rect x={x + 3}        y={y + 3} width={half} height={pH - 5} fill="#d7ccc8" rx="1" />
+          <rect x={x + 5 + half} y={y + 3} width={half} height={pH - 5} fill="#d7ccc8" rx="1" />
         </>
       )}
-      <rect x={x + 1} y={y + pH} width={w - 2} height={h - pH - 1} fill="#f59e0b" fillOpacity={0.07} />
+      <rect x={x + 1} y={y + pH} width={w - 2} height={h - pH - 1} fill="#fafafa" stroke="#8d6e63" strokeWidth={0.3} />
     </g>
   );
 }
 
 function SofaSymbol({ x, y, w, h }: { x: number; y: number; w: number; h: number }) {
-  const armW  = Math.max(5, w * 0.10);
-  const backH = Math.min(h * 0.30, 14);
+  const armW  = Math.max(4, w * 0.10);
+  const backH = Math.min(h * 0.28, 13);
   return (
-    <g opacity={0.45}>
-      <rect x={x} y={y} width={w} height={backH} fill="#f59e0b" fillOpacity={0.20} rx="1" />
-      <rect x={x}           y={y + backH} width={armW} height={h - backH} fill="#f59e0b" fillOpacity={0.22} />
-      <rect x={x + w - armW} y={y + backH} width={armW} height={h - backH} fill="#f59e0b" fillOpacity={0.22} />
-      <rect x={x + armW} y={y + backH + 1} width={w - armW * 2} height={h - backH - 3}
-        fill="#f59e0b" fillOpacity={0.10} rx="1" />
+    <g>
+      <rect x={x} y={y} width={w} height={backH} fill="#90a4ae" stroke="#455a64" strokeWidth={0.7} />
+      <rect x={x}            y={y + backH} width={armW} height={h - backH} fill="#78909c" stroke="#455a64" strokeWidth={0.7} />
+      <rect x={x + w - armW} y={y + backH} width={armW} height={h - backH} fill="#78909c" stroke="#455a64" strokeWidth={0.7} />
+      <rect x={x + armW} y={y + backH + 1} width={w - armW * 2} height={h - backH - 2}
+        fill="#cfd8dc" stroke="#455a64" strokeWidth={0.5} rx="1" />
     </g>
   );
 }
 
 function DiningSymbol({ cx, cy, w, h }: { cx: number; cy: number; w: number; h: number }) {
-  const ex  = Math.min(w * 0.28, 22);
-  const ey  = Math.min(h * 0.30, 18);
-  const cs  = Math.min(w * 0.12, 10);
+  const ex = Math.min(w * 0.26, 20);
+  const ey = Math.min(h * 0.28, 16);
+  const cs = Math.min(w * 0.11, 9);
   return (
-    <g opacity={0.42}>
-      <ellipse cx={cx} cy={cy} rx={ex} ry={ey} fill="#f59e0b" fillOpacity={0.12} stroke="#f59e0b" strokeWidth={0.7} />
-      <rect x={cx - cs / 2} y={cy - ey - cs - 1}  width={cs} height={cs} fill="#f59e0b" fillOpacity={0.22} rx="1" />
-      <rect x={cx - cs / 2} y={cy + ey + 1}        width={cs} height={cs} fill="#f59e0b" fillOpacity={0.22} rx="1" />
-      <rect x={cx - ex - cs - 1} y={cy - cs / 2}   width={cs} height={cs} fill="#f59e0b" fillOpacity={0.22} rx="1" />
-      <rect x={cx + ex + 1}      y={cy - cs / 2}   width={cs} height={cs} fill="#f59e0b" fillOpacity={0.22} rx="1" />
+    <g>
+      <ellipse cx={cx} cy={cy} rx={ex} ry={ey} fill="#d7ccc8" stroke="#5d4037" strokeWidth={0.8} />
+      <rect x={cx - cs / 2} y={cy - ey - cs}     width={cs} height={cs} fill="#a1887f" rx="1" />
+      <rect x={cx - cs / 2} y={cy + ey}           width={cs} height={cs} fill="#a1887f" rx="1" />
+      <rect x={cx - ex - cs} y={cy - cs / 2}      width={cs} height={cs} fill="#a1887f" rx="1" />
+      <rect x={cx + ex}      y={cy - cs / 2}      width={cs} height={cs} fill="#a1887f" rx="1" />
     </g>
   );
 }
 
 function KitchenSymbol({ x, y, w, h }: { x: number; y: number; w: number; h: number }) {
-  const ctW = Math.max(8, w * 0.18);
-  const ctH = Math.max(8, h * 0.18);
-  const br  = 2.5;
+  const ctW = Math.max(7, w * 0.20);
+  const ctH = Math.max(7, h * 0.20);
+  const br  = 2.2;
   return (
-    <g opacity={0.45}>
-      <rect x={x} y={y} width={ctW} height={h}   fill="#22d3ee" fillOpacity={0.12} />
-      <rect x={x} y={y} width={w}   height={ctH}  fill="#22d3ee" fillOpacity={0.12} />
-      <circle cx={x + w * 0.50} cy={y + ctH * 0.5} r={br} fill="none" stroke="#22d3ee" strokeWidth={0.7} opacity={0.7} />
-      <circle cx={x + w * 0.65} cy={y + ctH * 0.5} r={br} fill="none" stroke="#22d3ee" strokeWidth={0.7} opacity={0.7} />
-      <circle cx={x + w * 0.50} cy={y + ctH * 1.5} r={br} fill="none" stroke="#22d3ee" strokeWidth={0.7} opacity={0.7} />
-      <circle cx={x + w * 0.65} cy={y + ctH * 1.5} r={br} fill="none" stroke="#22d3ee" strokeWidth={0.7} opacity={0.7} />
+    <g>
+      <rect x={x} y={y} width={ctW} height={h}  fill="#b2dfdb" stroke="#00695c" strokeWidth={0.6} />
+      <rect x={x} y={y} width={w}   height={ctH} fill="#b2dfdb" stroke="#00695c" strokeWidth={0.6} />
+      <circle cx={x + w * 0.52} cy={y + ctH * 0.5} r={br} fill="none" stroke="#00695c" strokeWidth={0.8} />
+      <circle cx={x + w * 0.68} cy={y + ctH * 0.5} r={br} fill="none" stroke="#00695c" strokeWidth={0.8} />
+      <circle cx={x + w * 0.52} cy={y + ctH * 1.6} r={br} fill="none" stroke="#00695c" strokeWidth={0.8} />
+      <circle cx={x + w * 0.68} cy={y + ctH * 1.6} r={br} fill="none" stroke="#00695c" strokeWidth={0.8} />
     </g>
   );
 }
 
 function BathSymbol({ x, y, w, h }: { x: number; y: number; w: number; h: number }) {
-  const bW = Math.min(w * 0.55, 22);
-  const bH = Math.min(h * 0.40, 18);
-  const tW = Math.min(w * 0.45, 18);
-  const tH = Math.min(h * 0.38, 16);
+  const bW = Math.min(w * 0.58, 24);
+  const bH = Math.min(h * 0.42, 20);
+  const tW = Math.min(w * 0.44, 18);
+  const tH = Math.min(h * 0.36, 15);
   return (
-    <g opacity={0.42}>
-      <rect x={x + 2} y={y + 2} width={bW} height={bH} fill="#22d3ee" fillOpacity={0.18} rx="3" />
+    <g>
+      <rect x={x + 2} y={y + 2} width={bW} height={bH} fill="#b2ebf2" stroke="#0097a7" strokeWidth={0.7} rx="3" />
       <ellipse cx={x + tW * 0.5 + 2} cy={y + h - tH * 0.5 - 2}
-        rx={tW * 0.48} ry={tH * 0.48} fill="#22d3ee" fillOpacity={0.15} stroke="#22d3ee" strokeWidth={0.5} />
+        rx={tW * 0.46} ry={tH * 0.46} fill="#e0f7fa" stroke="#0097a7" strokeWidth={0.7} />
     </g>
   );
 }
 
 function CarSymbol({ x, y, w, h }: { x: number; y: number; w: number; h: number }) {
   return (
-    <g opacity={0.38}>
-      <rect x={x + w * 0.08} y={y + h * 0.12} width={w * 0.84} height={h * 0.76}
-        fill="#94a3b8" fillOpacity={0.10} rx="4" stroke="#94a3b8" strokeWidth={0.7} />
-      <rect x={x + w * 0.15} y={y + h * 0.22} width={w * 0.70} height={h * 0.42}
-        fill="#94a3b8" fillOpacity={0.14} rx="2" />
-      <circle cx={x + w * 0.26} cy={y + h * 0.85} r={Math.min(w * 0.09, 7)}
-        fill="none" stroke="#94a3b8" strokeWidth={1} />
-      <circle cx={x + w * 0.74} cy={y + h * 0.85} r={Math.min(w * 0.09, 7)}
-        fill="none" stroke="#94a3b8" strokeWidth={1} />
+    <g>
+      <rect x={x + w * 0.07} y={y + h * 0.10} width={w * 0.86} height={h * 0.80}
+        fill="#cfd8dc" rx="4" stroke="#455a64" strokeWidth={0.9} />
+      <rect x={x + w * 0.15} y={y + h * 0.20} width={w * 0.70} height={h * 0.40}
+        fill="#90a4ae" rx="2" />
+      <circle cx={x + w * 0.25} cy={y + h * 0.84} r={Math.min(w * 0.10, 8)}
+        fill="#b0bec5" stroke="#37474f" strokeWidth={1} />
+      <circle cx={x + w * 0.75} cy={y + h * 0.84} r={Math.min(w * 0.10, 8)}
+        fill="#b0bec5" stroke="#37474f" strokeWidth={1} />
     </g>
   );
 }
 
-function StairBlock({ x, y, w, h }: { x: number; y: number; w: number; h: number }) {
-  const steps = Math.max(4, Math.floor(h / 8));
+function StairBlock({ x, y, w, h, isUpper = false }: { x: number; y: number; w: number; h: number; isUpper?: boolean }) {
+  const steps = Math.max(4, Math.floor(h / 7));
   return (
     <g>
-      <rect x={x} y={y} width={w} height={h} fill="#a78bfa" fillOpacity={0.10} stroke="#a78bfa" strokeWidth={0.8} />
+      <rect x={x} y={y} width={w} height={h} fill="#e8e8e8" stroke="#424242" strokeWidth={0.9} />
       {Array.from({ length: steps }, (_, i) => (
         <line key={i} x1={x} y1={y + (i / steps) * h} x2={x + w} y2={y + (i / steps) * h}
-          stroke="#a78bfa" strokeWidth={0.5} opacity={0.5} />
+          stroke="#424242" strokeWidth={0.5} />
       ))}
-      <line x1={x} y1={y + h} x2={x + w} y2={y} stroke="#a78bfa" strokeWidth={0.8} opacity={0.45} />
-      <text x={x + w / 2} y={y + h / 2 + 3} textAnchor="middle" fill="#a78bfa" fontSize="7"
-        fontFamily="Space Mono, monospace" opacity={0.85}>↑ UP</text>
+      <text x={x + w / 2} y={y + h / 2 + 3} textAnchor="middle"
+        fill="#212121" fontSize="7" fontFamily="Arial, sans-serif" fontWeight="bold">
+        {isUpper ? "↓ DN" : "↑ UP"}
+      </text>
     </g>
   );
 }
@@ -262,7 +263,7 @@ function FurnitureSymbol({ room, px, py }: {
   }
 }
 
-// ─── Single-floor plan renderer ───────────────────────────────────────────────
+// ─── Single-floor plan renderer — professional architectural style ────────────
 
 function FloorPlan({ floor, spatialJson, ox, oy, planW, planH, showDoors }: {
   floor: number;
@@ -281,122 +282,127 @@ function FloorPlan({ floor, spatialJson, ox, oy, planW, planH, showDoors }: {
   const sw  = (v: number) => v * scX;
   const sh  = (v: number) => v * scY;
 
-  const WALL_EXT = Math.max(5, 0.28 * scX);
-  const WALL_INT = Math.max(2.5, 0.12 * scX);
+  const WALL_EXT = Math.max(4, 0.24 * scX);
+  const WALL_INT = Math.max(1.5, 0.11 * scX);
+  const isUpper  = floor > 1;
 
   const floorRooms = rooms.filter((r) => r.floor === floor);
   const floorWins  = (windows ?? []).filter((w) => w.floor === floor);
-
   const floorLabel = floor === 1 ? "GROUND FLOOR PLAN (G)" : `FIRST FLOOR PLAN (${floor - 1})`;
+
+  const ftPlotW = Math.round(plot.width  / 0.3048);
+  const ftPlotD = Math.round(plot.depth  / 0.3048);
 
   return (
     <g>
-      {/* Floor title */}
-      <text x={ox + sw(plot.width) / 2} y={oy - 14} textAnchor="middle"
-        fill="#f59e0b" fontSize="9" fontFamily="Space Mono, monospace" fontWeight="bold" opacity={0.88}>
+      {/* ── Floor label bar ── */}
+      <rect x={ox} y={oy - 20} width={sw(plot.width)} height={18} fill="#1a1a1a" />
+      <text x={ox + sw(plot.width) / 2} y={oy - 6} textAnchor="middle"
+        fill="#ffffff" fontSize="8.5" fontFamily="Arial, sans-serif" fontWeight="bold" letterSpacing="1.5">
         {floorLabel}
       </text>
 
-      {/* Plot + garden background */}
+      {/* ── White drawing paper ── */}
+      <rect x={ox - 1} y={oy - 1} width={sw(plot.width) + 2} height={sh(plot.depth) + 2}
+        fill="#ffffff" />
+
+      {/* ── Plot exterior — deep garden green ── */}
       <rect x={ox} y={oy} width={sw(plot.width)} height={sh(plot.depth)}
-        fill="#0c150a" stroke="#3d6b2a" strokeWidth="1.5" />
+        fill="#4a7c3f" />
 
-      {/* Building footprint */}
-      <rect x={px(bz.x)} y={py(bz.y)} width={sw(bz.width)} height={sh(bz.height)}
-        fill="#13120a" />
+      {/* ── Side garden strips ── */}
+      <rect x={ox} y={oy} width={sw(setbacks.side_left)} height={sh(plot.depth)}
+        fill="#5a9147" />
+      <rect x={px(plot.width - setbacks.side_right)} y={oy}
+        width={sw(setbacks.side_right)} height={sh(plot.depth)}
+        fill="#5a9147" />
 
-      {/* Setback dashed border */}
-      <rect x={px(setbacks.side_left)} y={py(setbacks.front)}
+      {/* ── Front setback / forecourt ── */}
+      <rect x={px(setbacks.side_left)} y={oy}
         width={sw(plot.width - setbacks.side_left - setbacks.side_right)}
-        height={sh(plot.depth - setbacks.front - setbacks.rear)}
-        fill="none" stroke="#f59e0b" strokeWidth={0.5} strokeDasharray="4 3" opacity={0.3} />
+        height={sh(setbacks.front)}
+        fill="#6aad52" />
 
-      {/* Room fills + furniture + labels */}
-      {floorRooms.map((r, i) => {
-        if (r.zone === "stair") return null;
+      {/* ── Rear garden ── */}
+      <rect x={px(setbacks.side_left)} y={py(plot.depth - setbacks.rear)}
+        width={sw(plot.width - setbacks.side_left - setbacks.side_right)}
+        height={sh(setbacks.rear)}
+        fill="#5a9147" />
+
+      {/* ── Building footprint — white ── */}
+      <rect x={px(bz.x)} y={py(bz.y)} width={sw(bz.width)} height={sh(bz.height)}
+        fill="#fafaf8" />
+
+      {/* ── Room zone fills ── */}
+      {floorRooms.filter((r) => r.zone !== "stair" && r.zone !== "corridor").map((r, i) => {
         const zs = ZONE_STYLE[r.zone] ?? ZONE_STYLE.public;
         return (
-          <motion.g key={`r-${floor}-${i}`}
+          <motion.rect key={`rf-${floor}-${i}`}
+            x={px(r.x)} y={py(r.y)} width={sw(r.width)} height={sh(r.height)}
+            fill={zs.fill} fillOpacity={zs.fillOpacity}
             initial={{ opacity: 0 }} animate={{ opacity: 1 }}
-            transition={{ delay: i * 0.04 + 0.1, duration: 0.25 }}>
-            <rect x={px(r.x)} y={py(r.y)} width={sw(r.width)} height={sh(r.height)}
-              fill={zs.fill} fillOpacity={0.22} />
-            <FurnitureSymbol room={r} px={px} py={py} />
-            {sw(r.width) > 30 && sh(r.height) > 20 && (
-              <>
-                <text x={px(r.x) + sw(r.width) / 2} y={py(r.y) + sh(r.height) / 2 - 2}
-                  textAnchor="middle" fill="#e8d9b8" opacity={0.92}
-                  fontSize={Math.max(6.5, Math.min(8.5, sw(r.width) / 7))}
-                  fontFamily="Space Mono, monospace" fontWeight="600">
-                  {r.name.toUpperCase()}
-                </text>
-                <text x={px(r.x) + sw(r.width) / 2} y={py(r.y) + sh(r.height) / 2 + 9}
-                  textAnchor="middle" fill="#b8a880" opacity={0.55}
-                  fontSize={Math.max(6, Math.min(7.5, sw(r.width) / 9))}
-                  fontFamily="Space Mono, monospace">
-                  {r.width.toFixed(1)}m × {r.height.toFixed(1)}m
-                </text>
-              </>
-            )}
-          </motion.g>
+            transition={{ delay: i * 0.025, duration: 0.28 }} />
         );
       })}
 
-      {/* Corridor/hallway — distinct dash pattern */}
+      {/* ── Corridor ── */}
       {floorRooms.filter((r) => r.zone === "corridor").map((r, i) => (
-        <g key={`hall-${i}`}>
+        <g key={`cor-${i}`}>
           <rect x={px(r.x)} y={py(r.y)} width={sw(r.width)} height={sh(r.height)}
-            fill="#94a3b8" fillOpacity={0.08} />
-          {/* Movement flow arrow */}
-          <line
-            x1={px(r.x + r.width * 0.1)} y1={py(r.y + r.height / 2)}
-            x2={px(r.x + r.width * 0.9)} y2={py(r.y + r.height / 2)}
-            stroke="#f59e0b" strokeWidth={0.8} strokeDasharray="4 3" opacity={0.45}
-            markerEnd="url(#arrow)" />
-          {sw(r.width) > 40 && (
+            fill="#e8e8e8" fillOpacity={0.75} />
+          <line x1={px(r.x + r.width * 0.08)} y1={py(r.y + r.height / 2)}
+            x2={px(r.x + r.width * 0.92)}   y2={py(r.y + r.height / 2)}
+            stroke="#888" strokeWidth={0.7} strokeDasharray="4 2.5" />
+          {sw(r.width) > 48 && (
             <text x={px(r.x) + sw(r.width) / 2} y={py(r.y) + sh(r.height) / 2 + 3}
-              textAnchor="middle" fill="#94a3b8" fontSize="6"
-              fontFamily="Space Mono, monospace" opacity={0.7}>CIRCULATION</text>
+              textAnchor="middle" fill="#555" fontSize="5.5" fontFamily="Arial, sans-serif">
+              CORRIDOR
+            </text>
           )}
         </g>
       ))}
 
-      {/* Staircase blocks */}
+      {/* ── Staircase ── */}
       {floorRooms.filter((r) => r.zone === "stair").map((r, i) => (
-        <StairBlock key={`st-${i}`} x={px(r.x)} y={py(r.y)} w={sw(r.width)} h={sh(r.height)} />
+        <StairBlock key={`st-${i}`}
+          x={px(r.x)} y={py(r.y)} w={sw(r.width)} h={sh(r.height)} isUpper={isUpper} />
       ))}
 
-      {/* Wall segments — GF from engine; upper floors from room borders */}
-      {floor === 1
-        ? (walls ?? []).map((w, i) => {
+      {/* ── Furniture ── */}
+      {floorRooms.map((r, i) => (
+        <FurnitureSymbol key={`fu-${floor}-${i}`} room={r} px={px} py={py} />
+      ))}
+
+      {/* ── Internal walls — from engine (GF) or room outlines (upper) ── */}
+      {isUpper
+        ? floorRooms.map((r, i) => (
+            <rect key={`ub-${i}`}
+              x={px(r.x)} y={py(r.y)} width={sw(r.width)} height={sh(r.height)}
+              fill="none" stroke="#1a1a1a" strokeWidth={WALL_INT} />
+          ))
+        : (walls ?? []).map((w, i) => {
             const isH = Math.abs(w.y1 - w.y2) < 0.01;
             const th  = w.type === "external" ? WALL_EXT : WALL_INT;
-            const op  = w.type === "external" ? 0.80 : 0.42;
             return isH ? (
-              <rect key={`w${i}`}
+              <rect key={`w-${i}`}
                 x={px(Math.min(w.x1, w.x2))} y={py(w.y1) - th / 2}
                 width={sw(Math.abs(w.x2 - w.x1))} height={th}
-                fill="#f59e0b" fillOpacity={op} />
+                fill="#1a1a1a" />
             ) : (
-              <rect key={`w${i}`}
+              <rect key={`w-${i}`}
                 x={px(w.x1) - th / 2} y={py(Math.min(w.y1, w.y2))}
                 width={th} height={sh(Math.abs(w.y2 - w.y1))}
-                fill="#f59e0b" fillOpacity={op} />
+                fill="#1a1a1a" />
             );
           })
-        : floorRooms.map((r, i) => (
-            <rect key={`ub${i}`}
-              x={px(r.x)} y={py(r.y)} width={sw(r.width)} height={sh(r.height)}
-              fill="none" stroke="#f59e0b" strokeWidth={WALL_INT} opacity={0.42} />
-          ))
       }
 
-      {/* External perimeter — bold */}
+      {/* ── External perimeter wall — thick black ── */}
       <rect x={px(bz.x)} y={py(bz.y)} width={sw(bz.width)} height={sh(bz.height)}
-        fill="none" stroke="#f59e0b" strokeWidth={WALL_EXT} opacity={0.88} />
+        fill="none" stroke="#1a1a1a" strokeWidth={WALL_EXT} />
 
-      {/* Door arcs */}
-      {(showDoors !== false ? doors : []).map((d, i) => {
+      {/* ── Door arcs — black ── */}
+      {(showDoors !== false ? (doors ?? []) : []).map((d, i) => {
         const dw = sw(d.width);
         const dx = px(d.cx); const dy = py(d.cy);
         let pathD = "";
@@ -406,48 +412,98 @@ function FloorPlan({ floor, spatialJson, ox, oy, planW, planH, showDoors }: {
           case "W": pathD = `M${dx},${dy-dw/2} L${dx},${dy+dw/2} A${dw},${dw} 0 0,1 ${dx+dw},${dy-dw/2}`; break;
           case "E": pathD = `M${dx},${dy-dw/2} L${dx},${dy+dw/2} A${dw},${dw} 0 0,0 ${dx-dw},${dy-dw/2}`; break;
         }
-        return <path key={`d${i}`} d={pathD} fill="#f59e0b" fillOpacity={0.07}
-          stroke="#f59e0b" strokeWidth={0.8} opacity={0.62} />;
+        return <path key={`d-${i}`} d={pathD}
+          fill="#1a1a1a" fillOpacity={0.05} stroke="#1a1a1a" strokeWidth={0.7} />;
       })}
 
-      {/* Windows from engine — cyan ticks */}
+      {/* ── Windows — blue ticks on wall ── */}
       {floorWins.map((win, i) => (
         <line key={`win-${i}`}
           x1={px(win.x1)} y1={py(win.y1)} x2={px(win.x2)} y2={py(win.y2)}
-          stroke="#22d3ee" strokeWidth={3.5} opacity={0.68} strokeLinecap="round" />
+          stroke="#1565c0" strokeWidth={3.5} strokeLinecap="butt" />
       ))}
 
-      {/* Dimension — bottom width */}
-      <line x1={ox} y1={oy + sh(plot.depth) + 7} x2={ox + sw(plot.width)} y2={oy + sh(plot.depth) + 7}
-        stroke="#f59e0b" strokeWidth={0.6} opacity={0.5} />
-      <line x1={ox}                  y1={oy + sh(plot.depth) + 4} x2={ox}                  y2={oy + sh(plot.depth) + 10} stroke="#f59e0b" strokeWidth={0.6} opacity={0.5} />
-      <line x1={ox + sw(plot.width)} y1={oy + sh(plot.depth) + 4} x2={ox + sw(plot.width)} y2={oy + sh(plot.depth) + 10} stroke="#f59e0b" strokeWidth={0.6} opacity={0.5} />
-      <text x={ox + sw(plot.width) / 2} y={oy + sh(plot.depth) + 16} textAnchor="middle"
-        fill="#f59e0b" fontSize="7.5" fontFamily="Space Mono, monospace" opacity={0.72}>
-        {plot.width.toFixed(2)}m × {plot.depth.toFixed(2)}m
+      {/* ── Room labels — dark text with feet dimensions ── */}
+      {floorRooms.filter((r) => r.zone !== "stair").map((r, i) => {
+        const rw = sw(r.width); const rh = sh(r.height);
+        if (rw < 25 || rh < 15) return null;
+        const cx  = px(r.x) + rw / 2;
+        const cy  = py(r.y) + rh / 2;
+        const fs  = Math.max(5.5, Math.min(8, rw / 8));
+        const ftW = Math.round(r.width  / 0.3048);
+        const ftH = Math.round(r.height / 0.3048);
+        const hasSubLabel = rh > 22;
+        return (
+          <g key={`rl-${floor}-${i}`}>
+            <text x={cx} y={hasSubLabel ? cy - 2 : cy + 2} textAnchor="middle"
+              fill="#1a1a1a" fontSize={fs} fontFamily="Arial, sans-serif" fontWeight="700">
+              {r.name.toUpperCase()}
+            </text>
+            {hasSubLabel && (
+              <text x={cx} y={cy + fs + 1.5} textAnchor="middle"
+                fill="#555555" fontSize={Math.max(4.5, fs - 1.5)} fontFamily="Arial, sans-serif">
+                {ftW}&#39; × {ftH}&#39;
+              </text>
+            )}
+          </g>
+        );
+      })}
+
+      {/* ── Plot boundary ── */}
+      <rect x={ox} y={oy} width={sw(plot.width)} height={sh(plot.depth)}
+        fill="none" stroke="#1a1a1a" strokeWidth={1.5} />
+
+      {/* ── Setback dashed lines ── */}
+      <line x1={ox} y1={oy + sh(setbacks.front)}
+        x2={ox + sw(plot.width)} y2={oy + sh(setbacks.front)}
+        stroke="#333" strokeWidth={0.5} strokeDasharray="5 3" opacity={0.45} />
+      <line x1={ox} y1={py(plot.depth - setbacks.rear)}
+        x2={ox + sw(plot.width)} y2={py(plot.depth - setbacks.rear)}
+        stroke="#333" strokeWidth={0.5} strokeDasharray="5 3" opacity={0.45} />
+
+      {/* ── Setback dimension labels ── */}
+      <text x={ox + 3} y={oy + sh(setbacks.front) - 2}
+        fill="#333" fontSize="5" fontFamily="Arial, sans-serif" opacity={0.65}>
+        FRONT {Math.round(setbacks.front / 0.3048 * 12 / 12)}&#39;
       </text>
-      <text x={ox + sw(plot.width) / 2} y={oy + sh(plot.depth) + 25} textAnchor="middle"
-        fill="#f59e0b" fontSize="6" fontFamily="Space Mono, monospace" opacity={0.40}>
-        ({Math.round(plot.width / 0.3048)}' × {Math.round(plot.depth / 0.3048)}')
+      <text x={ox + 3} y={py(plot.depth - setbacks.rear) - 2}
+        fill="#333" fontSize="5" fontFamily="Arial, sans-serif" opacity={0.65}>
+        REAR {Math.round(setbacks.rear / 0.3048 * 12 / 12)}&#39;
       </text>
 
-      {/* Dimension — right depth */}
-      <line x1={ox + sw(plot.width) + 7} y1={oy} x2={ox + sw(plot.width) + 7} y2={oy + sh(plot.depth)}
-        stroke="#f59e0b" strokeWidth={0.6} opacity={0.5} />
-      <text x={ox + sw(plot.width) + 22} y={oy + sh(plot.depth) / 2} textAnchor="middle"
-        fill="#f59e0b" fontSize="7.5" fontFamily="Space Mono, monospace" opacity={0.6}
+      {/* ── Bottom dimension line (width) ── */}
+      <line x1={ox} y1={oy + sh(plot.depth) + 8}
+        x2={ox + sw(plot.width)} y2={oy + sh(plot.depth) + 8}
+        stroke="#222" strokeWidth={0.9} />
+      <line x1={ox}               y1={oy + sh(plot.depth) + 5}
+        x2={ox}               y2={oy + sh(plot.depth) + 11} stroke="#222" strokeWidth={0.9} />
+      <line x1={ox + sw(plot.width)} y1={oy + sh(plot.depth) + 5}
+        x2={ox + sw(plot.width)} y2={oy + sh(plot.depth) + 11} stroke="#222" strokeWidth={0.9} />
+      <text x={ox + sw(plot.width) / 2} y={oy + sh(plot.depth) + 18}
+        textAnchor="middle" fill="#1a1a1a" fontSize="7.5" fontFamily="Arial, sans-serif" fontWeight="600">
+        {ftPlotW}&#39;-0&#34; ({plot.width.toFixed(1)}m)
+      </text>
+
+      {/* ── Right dimension line (depth) ── */}
+      <line x1={ox + sw(plot.width) + 8} y1={oy}
+        x2={ox + sw(plot.width) + 8} y2={oy + sh(plot.depth)}
+        stroke="#222" strokeWidth={0.9} />
+      <line x1={ox + sw(plot.width) + 5} y1={oy}
+        x2={ox + sw(plot.width) + 11} y2={oy} stroke="#222" strokeWidth={0.9} />
+      <line x1={ox + sw(plot.width) + 5} y1={oy + sh(plot.depth)}
+        x2={ox + sw(plot.width) + 11} y2={oy + sh(plot.depth)} stroke="#222" strokeWidth={0.9} />
+      <text x={ox + sw(plot.width) + 22} y={oy + sh(plot.depth) / 2}
+        textAnchor="middle" fill="#1a1a1a" fontSize="7.5" fontFamily="Arial, sans-serif" fontWeight="600"
         transform={`rotate(90 ${ox + sw(plot.width) + 22} ${oy + sh(plot.depth) / 2})`}>
-        {plot.depth.toFixed(2)}m ({Math.round(plot.depth / 0.3048)}')
+        {ftPlotD}&#39;-0&#34; ({plot.depth.toFixed(1)}m)
       </text>
 
-      {/* Setback labels — north-facing: road at top = FRONT at top, REAR at bottom */}
-      <text x={ox + sw(plot.width) / 2} y={oy - 3} textAnchor="middle"
-        fill="#f59e0b" fontSize="6" fontFamily="Space Mono, monospace" opacity={0.40}>
-        FRONT SETBACK {setbacks.front}m ← ROAD
-      </text>
-      <text x={ox + sw(plot.width) / 2} y={oy + sh(plot.depth) + 4} textAnchor="middle"
-        fill="#f59e0b" fontSize="6" fontFamily="Space Mono, monospace" opacity={0.40}>
-        REAR SETBACK {setbacks.rear}m
+      {/* ── Road indicator strip below plan ── */}
+      <rect x={ox} y={oy + sh(plot.depth) + 26} width={sw(plot.width)} height={8}
+        fill="#d1d5db" opacity={0.5} />
+      <text x={ox + sw(plot.width) / 2} y={oy + sh(plot.depth) + 32}
+        textAnchor="middle" fill="#333" fontSize="5.5" fontFamily="Arial, sans-serif" fontWeight="bold">
+        ← NORTH ROAD →
       </text>
     </g>
   );
@@ -518,20 +574,24 @@ function BlueprintCanvas({ spatialJson, active, error }: {
       <div className="flex-1 relative overflow-hidden">
         <svg viewBox={`0 0 ${SVG_W} ${SVG_H}`} className="absolute inset-0 w-full h-full">
           <defs>
-            <pattern id="bp-grid" width="20" height="20" patternUnits="userSpaceOnUse">
-              <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#f59e0b" strokeWidth="0.2" opacity="0.15" />
+            <pattern id="fp-grid" width="20" height="20" patternUnits="userSpaceOnUse">
+              <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#c8c8c8" strokeWidth="0.25" opacity="0.5" />
             </pattern>
-            <marker id="arrow" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto">
-              <path d="M0,0 L0,6 L6,3 z" fill="#f59e0b" opacity="0.5" />
-            </marker>
           </defs>
 
-          <rect width={SVG_W} height={SVG_H} fill="url(#bp-grid)" />
+          {/* Light drawing-table background */}
+          <rect width={SVG_W} height={SVG_H} fill="#f0ede8" />
+          <rect width={SVG_W} height={SVG_H} fill="url(#fp-grid)" />
 
-          {/* Header title */}
-          <text x={SVG_W / 2} y={18} textAnchor="middle"
-            fill="#f59e0b" fontSize="10" fontFamily="Space Mono, monospace" fontWeight="bold" opacity={0.88}>
-            {`${totalFloors > 1 ? `G+${totalFloors - 1}` : "GROUND"} · ${(spatialJson.building_type ?? "RESIDENTIAL").toUpperCase()} · ${(plot.city ?? "").toUpperCase()} · ${(plot.facing ?? "NORTH").toUpperCase()}-FACING`}
+          {/* Title block — top bar */}
+          <rect x={0} y={0} width={SVG_W} height={28} fill="#1a1a1a" />
+          <text x={SVG_W / 2} y={11} textAnchor="middle"
+            fill="#ffffff" fontSize="9" fontFamily="Arial, sans-serif" fontWeight="bold" letterSpacing="2">
+            {`${Math.round(plot.width / 0.3048)}'×${Math.round(plot.depth / 0.3048)}' ${(plot.facing ?? "NORTH").toUpperCase()}-FACING ${(spatialJson.building_type ?? "RESIDENTIAL").toUpperCase()}`}
+          </text>
+          <text x={SVG_W / 2} y={22} textAnchor="middle"
+            fill="#aaaaaa" fontSize="7" fontFamily="Arial, sans-serif" letterSpacing="1">
+            {`${(plot.city ?? "").toUpperCase()} · G+${totalFloors - 1} · PLOT ${plot.width.toFixed(1)}m × ${plot.depth.toFixed(1)}m · ${plot.area ?? Math.round(plot.width * plot.depth)}m²`}
           </text>
 
           {/* Ground floor */}
@@ -544,28 +604,28 @@ function BlueprintCanvas({ spatialJson, active, error }: {
               ox={F1_OX} oy={F1_OY} planW={planW} planH={planH} showDoors={false} />
           )}
 
-          {/* North compass */}
-          <g transform={`translate(${SVG_W - 32}, 26)`}>
-            <circle r="16" fill="none" stroke="#f59e0b" strokeWidth="1" opacity={0.6} />
-            <polygon points="0,-12 -4,0 0,-4 4,0" fill="#f59e0b" opacity={0.95} />
-            <polygon points="0,12 -4,0 0,4 4,0"  fill="#f59e0b" opacity={0.25} />
-            <text textAnchor="middle" y={-19} fill="#f59e0b" fontSize="9"
-              fontFamily="Space Mono, monospace" fontWeight="bold">N</text>
+          {/* North compass — professional style */}
+          <g transform={`translate(${SVG_W - 34}, ${GF_OY + 18})`}>
+            <circle r="16" fill="#ffffff" stroke="#1a1a1a" strokeWidth="1" />
+            <polygon points="0,-13 -4,0 0,-5 4,0" fill="#1a1a1a" />
+            <polygon points="0,13 -4,0 0,5 4,0"  fill="#cccccc" />
+            <text textAnchor="middle" y={-18} fill="#1a1a1a" fontSize="9"
+              fontFamily="Arial, sans-serif" fontWeight="bold">N</text>
           </g>
 
-          {/* Adjacency count badge */}
+          {/* Adjacency badge */}
           {(spatialJson.adjacencyGraph?.length ?? 0) > 0 && (
-            <text x={SVG_W - 8} y={SVG_H - 5} textAnchor="end"
-              fill="#f59e0b" fontSize="7" fontFamily="Space Mono, monospace" opacity={0.35}>
-              {spatialJson.adjacencyGraph.length} ADJACENCIES · {(spatialJson.windows ?? []).length} WINDOWS
+            <text x={SVG_W - 6} y={SVG_H - 4} textAnchor="end"
+              fill="#666" fontSize="6.5" fontFamily="Arial, sans-serif">
+              {spatialJson.adjacencyGraph.length} adjacencies · {(spatialJson.windows ?? []).length} windows
             </text>
           )}
 
           {/* Scanning pulse */}
           {active && (
             <motion.rect x={0} y={0} width={SVG_W} height={SVG_H}
-              fill="none" stroke="#f59e0b" strokeWidth={2} opacity={0.15}
-              animate={{ opacity: [0.05, 0.2, 0.05] }}
+              fill="none" stroke="#1a1a1a" strokeWidth={2} opacity={0.08}
+              animate={{ opacity: [0.02, 0.12, 0.02] }}
               transition={{ duration: 1.5, repeat: Infinity }} />
           )}
         </svg>
@@ -575,21 +635,23 @@ function BlueprintCanvas({ spatialJson, active, error }: {
       <div className="shrink-0 flex items-center gap-4 px-4 py-1.5 border-t border-border bg-card/80">
         <span className="font-mono text-[8px] text-muted-foreground/60 uppercase tracking-widest">Legend</span>
         {([
-          { c: "#f59e0b", label: "WALL"   },
-          { c: "#f59e0b", label: "DOOR",   op: 0.5 },
-          { c: "#22d3ee", label: "WINDOW" },
-          { c: "#a78bfa", label: "STAIR"  },
-          { c: "#94a3b8", label: "CIRC."  },
-          { c: "#3d6b2a", label: "GARDEN" },
-        ] as Array<{ c: string; label: string; op?: number }>).map(({ c, label, op = 1 }) => (
+          { c: "#1a1a1a", label: "WALL"    },
+          { c: "#1565c0", label: "WINDOW"  },
+          { c: "#e8e8e8", label: "STAIR", border: "#424242" },
+          { c: "#fff8e1", label: "PUBLIC",  border: "#bbb" },
+          { c: "#e3f2fd", label: "PRIVATE", border: "#bbb" },
+          { c: "#e0f2f1", label: "SERVICE", border: "#bbb" },
+          { c: "#5a9147", label: "GARDEN"  },
+        ] as Array<{ c: string; label: string; op?: number; border?: string }>).map(({ c, label, op = 1, border }) => (
           <div key={label} className="flex items-center gap-1.5">
-            <div className="w-4 h-2 rounded-sm" style={{ background: c, opacity: op }} />
+            <div className="w-4 h-2 rounded-sm border"
+              style={{ background: c, opacity: op, borderColor: border ?? c }} />
             <span className="font-mono text-[7px] text-muted-foreground/55">{label}</span>
           </div>
         ))}
         <div className="flex-1" />
         <span className="font-mono text-[8px] text-primary/40">
-          {plot.width}m × {plot.depth}m · {totalFloors > 1 ? `G+${totalFloors - 1}` : "GROUND"} · SPATIAL ENGINE v5
+          {plot.width.toFixed(1)}m × {plot.depth.toFixed(1)}m · {totalFloors > 1 ? `G+${totalFloors - 1}` : "GROUND"} · SPATIAL ENGINE v6
         </span>
       </div>
     </div>
