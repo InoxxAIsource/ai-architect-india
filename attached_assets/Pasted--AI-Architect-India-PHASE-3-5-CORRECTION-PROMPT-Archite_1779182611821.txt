@@ -1,0 +1,522 @@
+# AI Architect India — PHASE 3.5 CORRECTION PROMPT
+
+# Architectural Realism + Circulation + Editable Geometry
+
+IMPORTANT:
+The current system is NOT producing believable architecture yet.
+
+Current problems:
+
+* layouts feel like packed rectangles
+* no circulation
+* no staircase logic
+* no vertical planning
+* no editable geometry
+* no doors/windows
+* no movement logic
+* no real architectural hierarchy
+* no persistent AI conversation
+* no real 3D scene
+
+This phase MUST FIX those issues.
+
+DO NOT redesign UI.
+
+DO NOT add more dashboards.
+
+DO NOT add fake 3D tabs.
+
+Focus ONLY on:
+
+# REAL ARCHITECTURAL INTELLIGENCE.
+
+==================================================
+PRIMARY OBJECTIVE
+=================
+
+Transform the current engine from:
+
+“room packing SVG generator”
+
+into:
+
+# “navigable architectural planning engine.”
+
+==================================================
+MOST IMPORTANT RULE
+===================
+
+Architecture is:
+
+# movement through space.
+
+NOT:
+
+# fitting rectangles into plot area.
+
+==================================================
+NEW GENERATION PIPELINE
+=======================
+
+OLD:
+Prompt
+→ random room placement
+
+NEW:
+Prompt
+→ typology selection
+→ adjacency graph
+→ circulation graph
+→ staircase core
+→ zoning logic
+→ room packing
+→ wall generation
+→ openings
+→ editable geometry
+→ SVG rendering
+→ 3D extrusion
+
+==================================================
+STEP 1 — IMPLEMENT CIRCULATION ENGINE
+=====================================
+
+THIS IS NOW THE HIGHEST PRIORITY SYSTEM.
+
+Build:
+
+# hallway + movement generation logic.
+
+==================================================
+REQUIREMENTS
+============
+
+Every room must be:
+
+* reachable
+* navigable
+* logically connected
+
+Generate:
+
+* hallways
+* circulation corridors
+* entry sequence
+* room accessibility
+* movement flow
+
+==================================================
+IMPORTANT
+=========
+
+The engine must understand:
+
+* public zones
+* private zones
+* service zones
+* movement transitions
+
+==================================================
+EXAMPLES
+========
+
+* Entry → Living
+* Living → Dining
+* Dining → Kitchen
+* Bedrooms via hallway
+* Staircase centrally accessible
+
+==================================================
+STEP 2 — IMPLEMENT STAIRCASE CORE
+=================================
+
+The current system completely ignores:
+
+# vertical architecture.
+
+MANDATORY for:
+
+* G+1
+* duplex
+* 2-floor
+* 3-floor
+* commercial buildings
+
+==================================================
+STAIRCASE REQUIREMENTS
+======================
+
+Generate:
+
+* staircase geometry
+* staircase dimensions
+* staircase access
+* vertical circulation
+* floor connectivity
+
+==================================================
+IMPORTANT
+=========
+
+If floors > 1:
+
+# staircase generation is REQUIRED.
+
+Never generate:
+“stairs: none”
+
+for multi-floor prompts.
+
+==================================================
+STEP 3 — IMPLEMENT WALL SYSTEM
+==============================
+
+Current rectangles are NOT architecture.
+
+Implement:
+
+* wall thickness
+* wall continuity
+* connected boundaries
+* room edges
+* clean corners
+
+==================================================
+USE CONCEPTS FROM
+=================
+
+https://github.com/NoteCAD/NoteCAD
+
+==================================================
+STEP 4 — IMPLEMENT OPENINGS SYSTEM
+==================================
+
+Generate:
+
+* doors
+* windows
+* entry openings
+* room transitions
+
+==================================================
+DOOR RULES
+==========
+
+* every room accessible
+* logical opening direction
+* avoid collision
+* circulation-aware
+
+==================================================
+WINDOW RULES
+============
+
+* external wall placement
+* daylight access
+* ventilation logic
+
+==================================================
+STEP 5 — IMPLEMENT TYPOLOGY TEMPLATES
+=====================================
+
+Current layouts are too random.
+
+Create architectural templates for:
+
+* 2BHK
+* 3BHK
+* duplex
+* villa
+* commercial
+* row house
+
+==================================================
+TEMPLATES SHOULD DEFINE
+=======================
+
+* adjacency rules
+* circulation style
+* staircase location
+* zoning logic
+* public/private hierarchy
+
+==================================================
+IMPORTANT
+=========
+
+AI should NOT invent architecture from chaos.
+
+Use:
+
+# constrained architectural heuristics.
+
+==================================================
+STEP 6 — IMPLEMENT EDITABLE GEOMETRY
+====================================
+
+The current SVG is static.
+
+Convert geometry into:
+
+# editable spatial graph.
+
+==================================================
+ENABLE
+======
+
+* drag room
+* resize room
+* move walls
+* update dimensions
+* recalculate compliance
+
+==================================================
+IMPORTANT
+=========
+
+Canvas changes must:
+
+# dynamically update the spatial JSON.
+
+==================================================
+STEP 7 — IMPLEMENT REAL PROJECT MEMORY
+======================================
+
+The AI currently has:
+
+# no continuity.
+
+Build:
+persistent project memory.
+
+==================================================
+EXAMPLES
+========
+
+User:
+“Add balcony”
+
+AI:
+updates existing geometry.
+
+NOT:
+regenerate entire plan.
+
+==================================================
+MEMORY SHOULD STORE
+===================
+
+* current geometry
+* room graph
+* constraints
+* conversation history
+* design preferences
+
+==================================================
+STEP 8 — REBUILD SPATIAL JSON
+=============================
+
+Current schema is too primitive.
+
+Upgrade schema.
+
+==================================================
+REQUIRED STRUCTURE
+==================
+
+{
+"plot": {},
+"rooms": [],
+"walls": [],
+"doors": [],
+"windows": [],
+"stairs": [],
+"hallways": [],
+"circulation_graph": [],
+"adjacency_graph": [],
+"floors": []
+}
+
+==================================================
+STEP 9 — IMPROVE SVG RENDERING
+==============================
+
+The blueprint must now feel:
+
+# architect-grade.
+
+Render:
+
+* thick walls
+* openings
+* circulation paths
+* stairs
+* dimensions
+* labels
+* setbacks
+* room hierarchy
+
+==================================================
+IMPORTANT
+=========
+
+The layout should visually feel:
+
+# navigable and believable.
+
+==================================================
+STEP 10 — IMPLEMENT REAL 3D ENGINE
+==================================
+
+NOW begin TRUE 3D integration.
+
+Use:
+https://github.com/mrdoob/three.js
+
+==================================================
+3D PIPELINE
+===========
+
+Spatial JSON
+→ Wall Geometry
+→ Mesh Generation
+→ Extrusion
+→ Lighting
+→ Camera Controls
+
+==================================================
+GENERATE
+========
+
+* walls
+* slabs
+* staircase geometry
+* windows
+* doors
+* roof massing
+
+==================================================
+3D REQUIREMENTS
+===============
+
+Enable:
+
+* orbit controls
+* zoom
+* pan
+* floor switching
+* sectional view
+
+==================================================
+STEP 11 — IMPLEMENT BASIC WALKTHROUGH
+=====================================
+
+After valid 3D exists:
+implement:
+
+# simple walkthrough navigation.
+
+NOT cinematic rendering yet.
+
+ONLY:
+
+* first-person navigation
+* room traversal
+* movement controls
+
+==================================================
+STEP 12 — REMOVE BAD GENERATION LOGIC
+=====================================
+
+DELETE:
+
+* top-left room clustering
+* random rectangle packing
+* overlapping logic
+* disconnected rooms
+* fake zoning
+
+==================================================
+STEP 13 — COMPLIANCE ENGINE CONNECTION
+======================================
+
+Geometry must now affect:
+
+* FAR
+* setbacks
+* coverage
+* parking
+* ventilation
+
+ALL calculations must derive from:
+
+# actual geometry.
+
+==================================================
+STEP 14 — KEEP EXISTING PREMIUM UI
+==================================
+
+Maintain:
+
+* cinematic blueprint atmosphere
+* premium typography
+* computational workspace
+* drafting aesthetics
+
+BUT:
+prioritize:
+
+# architecture realism over visual polish.
+
+==================================================
+PERFORMANCE REQUIREMENTS
+========================
+
+Maintain:
+
+* smooth SVG rendering
+* optimized geometry updates
+* efficient Three.js rendering
+* modular architecture
+
+==================================================
+MOST IMPORTANT PRIORITY
+=======================
+
+Priority order:
+
+1. circulation
+2. staircase logic
+3. walls
+4. openings
+5. editable geometry
+6. real 3D
+7. walkthrough
+8. UX polish
+
+==================================================
+CRITICAL SUCCESS CONDITION
+==========================
+
+After this phase:
+the generated plans should feel:
+
+* navigable
+* structured
+* believable
+* architectural
+
+NOT:
+
+* random SVG packing
+
+==================================================
+FINAL EXPERIENCE TARGET
+=======================
+
+Users should finally feel:
+
+# “This AI understands architecture, movement, and space.”
+
+NOT:
+
+# “this is arranging boxes.”

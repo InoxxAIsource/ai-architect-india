@@ -68,8 +68,14 @@ function extractPlotInfo(prompt: string): {
   const facings = ["north", "south", "east", "west"];
   const facing = facings.find((f) => prompt.toLowerCase().includes(f + "-facing") || prompt.toLowerCase().includes(f + " facing")) ?? "north";
 
-  const floorsMatch = prompt.match(/[Gg]\+(\d)/);
-  const floors = floorsMatch ? Number(floorsMatch[1]) + 1 : 1;
+  const floorsGPlus    = prompt.match(/[Gg]\s*\+\s*(\d)/);
+  const floorsWordNum  = prompt.match(/(\d+)\s*(?:floor|storey|story|level)s?/i);
+  const twoFloorWords  = /\b(?:two|double|duplex)\s*(?:floor|storey|story|level)?s?\b/i.test(prompt);
+  const floors = floorsGPlus
+    ? Number(floorsGPlus[1]) + 1
+    : floorsWordNum
+      ? Math.max(1, Math.min(Number(floorsWordNum[1]), 5))
+      : twoFloorWords ? 2 : 1;
 
   const types = ["villa", "duplex", "commercial", "apartment", "residential"];
   const buildingType = types.find((t) => prompt.toLowerCase().includes(t)) ?? "residential";
