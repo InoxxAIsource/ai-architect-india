@@ -1,0 +1,156 @@
+==================================================
+REAL CITY BYLAWS INTEGRATION (CRITICAL)
+=======================================
+
+IMPORTANT:
+
+A real bylaws archive has been uploaded.
+
+File:
+bylaws.rar
+
+This archive contains REAL Indian development control regulations and building bylaws.
+
+The system MUST deeply integrate these documents into the platform architecture.
+
+DO NOT use only mock regulation values.
+
+==================================================
+BYLAWS INGESTION PIPELINE
+=========================
+
+Build a complete bylaws ingestion system:
+
+RAR FILE
+→ Extract PDFs/Documents
+→ OCR/Text Extraction
+→ AI Rule Parsing
+→ Structured JSON Conversion
+→ Regulation Database
+→ Rules Engine
+→ Buildability Intelligence
+
+==================================================
+INITIAL CITY INTEGRATIONS
+=========================
+
+Fully integrate bylaws for these cities initially:
+
+* Lucknow
+* Noida
+* Gurgaon
+* Delhi
+* Bangalore
+* Hyderabad
+* Pune
+* Mumbai
+* Chennai
+* Jaipur
+
+==================================================
+EXTRACT AND STRUCTURE
+=====================
+
+Automatically identify and structure:
+
+* FAR/FSI rules
+* setbacks
+* parking requirements
+* height restrictions
+* road width logic
+* occupancy classifications
+* land-use zoning
+* building coverage
+* fire norms
+* staircase requirements
+
+==================================================
+IMPORTANT
+=========
+
+Store all extracted regulations in:
+Supabase PostgreSQL
+
+Use structured tables:
+
+* regulations
+* zoning_rules
+* parking_rules
+* setback_rules
+* occupancy_rules
+* city_bylaws
+* regulation_versions
+
+==================================================
+RULES ENGINE CONNECTION
+=======================
+
+Connect extracted bylaws directly into:
+
+https://github.com/microsoft/RulesEngine
+
+This should power:
+
+* compliance validation
+* buildability scoring
+* FAR calculations
+* setback checks
+* zoning analysis
+
+==================================================
+WORKSPACE INTEGRATION
+=====================
+
+The AI workspace should use REAL bylaws dynamically.
+
+Example:
+
+User prompt:
+“30x40 duplex in Lucknow”
+
+The AI should:
+
+* load Lucknow bylaws
+* evaluate FAR
+* calculate setbacks
+* validate parking
+* check road-width restrictions
+* generate buildability analysis
+
+==================================================
+CITY REGULATION PAGES
+=====================
+
+Generate dynamic SEO pages from REAL bylaws data:
+
+/lucknow-building-bylaws
+/noida-far-rules
+/delhi-setback-rules
+/bangalore-parking-rules
+
+Each page should:
+
+* use real extracted regulations
+* support AI-search optimization
+* contain semantic structured content
+* support internal linking
+
+==================================================
+IMPORTANT DEVELOPMENT RULE
+==========================
+
+The bylaws engine is:
+
+# the core moat of the platform.
+
+Prioritize:
+
+* structured regulation intelligence
+* accurate rule extraction
+* modular compliance architecture
+
+OVER:
+
+* decorative UI
+* fake metrics
+* static content

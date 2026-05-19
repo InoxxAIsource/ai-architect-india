@@ -1,0 +1,528 @@
+# AI Architect India — PHASE 2 MASTER PROMPT
+
+# Authentication + Computational Workspace + Buildability Intelligence
+
+You are continuing development of:
+
+# “AI Architect India”
+
+The Phase 1 foundation already exists:
+
+* premium homepage
+* SEO-first architecture
+* cinematic design system
+* Supabase database
+* backend API layer
+* spatial JSON schema
+* regulations database
+* project infrastructure
+* AI-ready architecture shell
+
+DO NOT redesign from scratch.
+
+Instead:
+evolve the product into:
+
+# “a $10M+ computational architecture platform.”
+
+==================================================
+PHASE 2 OBJECTIVE
+=================
+
+This phase focuses on:
+
+1. Authentication system
+2. Premium workspace UX
+3. AI spatial workflow
+4. Real buildability intelligence
+5. Spatial reasoning system
+6. Professional architecture operating system feel
+7. Workspace immersion
+8. User project system
+9. AI prompt workflow
+10. Computational architecture atmosphere
+
+==================================================
+MOST IMPORTANT RULE
+===================
+
+DO NOT:
+
+* build dashboard cards
+* create admin-panel UI
+* use SaaS templates
+* overuse glassmorphism
+* create fake AI widgets
+* build generic sidebars
+
+The workspace must feel like:
+
+# “The future operating system for architecture.”
+
+==================================================
+AUTHENTICATION SYSTEM
+=====================
+
+Implement FULL authentication using:
+
+* Supabase Auth
+* JWT sessions
+* protected routes
+* persistent login
+
+==================================================
+AUTH FEATURES
+=============
+
+Build:
+
+* Signup
+* Login
+* Logout
+* Forgot password
+* Session persistence
+* Protected workspace routes
+* User profile system
+
+==================================================
+AUTH EXPERIENCE
+===============
+
+The authentication experience must feel:
+
+* cinematic
+* premium
+* luxury-tech
+* futuristic
+
+NOT:
+
+* generic form UI
+* template auth pages
+
+==================================================
+LOGIN/SIGNUP DESIGN
+===================
+
+Create immersive fullscreen auth pages.
+
+Style inspiration:
+
+* Linear
+* Arc Browser
+* Apple Vision Pro
+* futuristic architecture software
+
+==================================================
+AUTH VISUALS
+============
+
+Use:
+
+* animated blueprint grids
+* atmospheric lighting
+* floating geometry
+* spatial glow
+* cinematic transitions
+* subtle drafting overlays
+
+==================================================
+AUTH LAYOUT
+===========
+
+LEFT SIDE:
+immersive architectural visual
+
+RIGHT SIDE:
+minimal premium auth panel
+
+==================================================
+AUTH PANEL
+==========
+
+Use:
+
+* ultra-clean typography
+* thin modern fonts
+* premium spacing
+* squared architectural styling
+* subtle animated glow
+
+Add:
+
+* animated AI states
+* live blueprint motion
+* spatial loading effects
+
+==================================================
+WORKSPACE REDESIGN
+==================
+
+THIS IS THE MOST IMPORTANT PART.
+
+Transform the current workspace into:
+
+# “Computational Architecture Operating System”
+
+==================================================
+WORKSPACE EXPERIENCE
+====================
+
+The workspace should emotionally feel:
+
+* immersive
+* spatial
+* computational
+* architect-grade
+* cinematic
+* futuristic
+* dimensional
+
+NOT:
+
+* dashboard
+* analytics app
+* admin interface
+
+==================================================
+CORE WORKSPACE LAYOUT
+=====================
+
+LEFT PANEL:
+AI Spatial Intelligence System
+
+CENTER:
+Massive Computational Drafting Canvas
+
+RIGHT PANEL:
+Buildability Intelligence Engine
+
+BOTTOM:
+Design Variations Explorer
+
+==================================================
+LEFT PANEL — AI SPATIAL SYSTEM
+==============================
+
+This is NOT normal chat.
+
+It should feel like:
+
+# “AI architect + engineer + planner”
+
+Features:
+
+* AI conversation
+* prompt history
+* geometry parsing
+* regulation reasoning
+* spatial analysis
+* buildability logic
+
+==================================================
+LIVE AI STATES
+==============
+
+Add animated states:
+
+* Parsing site
+* Reading bylaws
+* Evaluating FAR
+* Optimizing circulation
+* Running constraints
+* Generating geometry
+* Validating compliance
+
+The AI should feel:
+
+# alive and analytical.
+
+==================================================
+CENTER CANVAS — MOST IMPORTANT
+==============================
+
+The center canvas is:
+
+# the emotional core of the product.
+
+It must dominate visually.
+
+==================================================
+CANVAS EXPERIENCE
+=================
+
+The canvas should feel like:
+
+* futuristic drafting table
+* computational blueprint engine
+* immersive spatial environment
+* architectural command center
+
+==================================================
+CANVAS VISUALS
+==============
+
+Use:
+
+* massive blueprint grids
+* drafting overlays
+* spatial coordinates
+* subtle atmospheric glow
+* dimensional layering
+* cinematic lighting
+
+==================================================
+CURRENT PHASE LIMIT
+===================
+
+DO NOT yet fully implement:
+
+* procedural geometry
+* real 3D extrusion
+* BIM systems
+
+Instead:
+create:
+
+# believable architectural drafting environment.
+
+==================================================
+PLACEHOLDER BLUEPRINT SYSTEM
+============================
+
+Use believable:
+
+* walls
+* room labels
+* dimensions
+* drafting lines
+* technical annotations
+* room blocks
+
+NO fake random rectangles.
+
+==================================================
+RIGHT PANEL — BUILDABILITY ENGINE
+=================================
+
+DO NOT use:
+
+* KPI cards
+* dashboard widgets
+* analytics boxes
+
+Instead:
+create:
+
+# holographic intelligence modules
+
+==================================================
+SHOW
+====
+
+* FAR utilization
+* setback validation
+* parking feasibility
+* ventilation quality
+* daylight analysis
+* buildability score
+* zoning compatibility
+
+==================================================
+VISUAL STYLE
+============
+
+Use:
+
+* radial systems
+* glowing overlays
+* spatial diagrams
+* animated geometry indicators
+* computational visuals
+
+==================================================
+BOTTOM DESIGN EXPLORER
+======================
+
+Create cinematic design reel.
+
+Show:
+
+* AI-generated concepts
+* elevation previews
+* style categories
+* compliance scores
+
+Examples:
+
+* Minimal Modern
+* Neo Classical
+* Tropical Modern
+* Luxury Contemporary
+
+==================================================
+OFFICIAL REPOSITORY INTEGRATIONS
+================================
+
+Continue integrating architecture around:
+
+1. https://github.com/amitukind/architect3d
+2. https://github.com/aalavandhaann/blueprint-js
+3. https://github.com/mrdoob/three.js
+4. https://github.com/ThatOpen/web-ifc-viewer
+5. https://github.com/wojtryb/Procedural-Building-Generator
+6. https://github.com/apache/incubator-kie-optaplanner
+7. https://github.com/NoteCAD/NoteCAD
+8. https://github.com/microsoft/RulesEngine
+
+==================================================
+SEO + AI SEARCH SYSTEM
+======================
+
+Continue building:
+
+* programmatic SEO
+* AI-search optimization
+* internal linking
+* semantic architecture content
+
+==================================================
+USER PROJECT SYSTEM
+===================
+
+Authenticated users should have:
+
+* saved projects
+* generation history
+* compliance reports
+* AI conversation memory
+* city regulations access
+
+==================================================
+WORKSPACE MOTION DESIGN
+=======================
+
+Use Framer Motion heavily.
+
+Add:
+
+* floating panels
+* blueprint animations
+* cinematic transitions
+* AI computation effects
+* spatial movement
+* immersive zooming
+
+==================================================
+DESIGN LANGUAGE
+===============
+
+The product should feel:
+
+* architectural
+* premium
+* spatial
+* futuristic
+* computational
+
+==================================================
+COLOR SYSTEM
+============
+
+Primary:
+
+* matte black
+* obsidian
+* graphite
+* dark navy
+
+Accents:
+
+* amber/gold
+* electric blue
+* cyan glow
+
+==================================================
+TYPOGRAPHY
+==========
+
+Typography should feel:
+
+* editorial
+* architectural
+* luxurious
+* technical
+
+Use:
+
+* large cinematic headings
+* premium spacing
+* monospace for data
+* thin modern fonts
+
+==================================================
+PERFORMANCE REQUIREMENTS
+========================
+
+Maintain:
+
+* smooth rendering
+* GPU optimization
+* lazy loading
+* modular architecture
+* scalable frontend systems
+
+==================================================
+PHASE 2 DELIVERABLES
+====================
+
+Build:
+
+1. Full auth system
+2. Premium login/signup
+3. Protected workspace
+4. AI spatial assistant panel
+5. Massive drafting canvas
+6. Buildability intelligence panel
+7. Design explorer reel
+8. Cinematic motion system
+9. Saved user projects
+10. Computational architecture atmosphere
+
+==================================================
+MOST IMPORTANT PRIORITY
+=======================
+
+Priority order:
+
+1. Workspace immersion
+2. Spatial atmosphere
+3. AI reasoning feel
+4. Premium UX
+5. Buildability intelligence
+6. Geometry-ready architecture
+
+NOT:
+
+* more cards
+* generic widgets
+* SaaS layouts
+
+==================================================
+FINAL EXPERIENCE TARGET
+=======================
+
+The product should emotionally feel like:
+
+# “Apple + Autodesk + AI-native computational architecture platform.”
+
+Users should feel:
+
+* spatial immersion
+* futuristic intelligence
+* architectural precision
+* premium engineering quality
+
+NOT:
+
+# “AI dashboard”
